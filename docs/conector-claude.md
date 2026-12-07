@@ -16,10 +16,11 @@ Usa la clave interna de Supabase (nunca está en el repo) y solo responde a quie
 | `hub_crear_tarea` | Nueva tarea (proyecto, prioridad, para axel/diego/ambos) |
 | `hub_actualizar_tarea` | Completar, reabrir o editar una tarea |
 | `hub_comentar` | Comentario en un proyecto |
-| `hub_actualizar_proyecto` | Estado, prioridad, próximo paso, resumen, notas, web, admin |
-| `hub_crear_proyecto` | Alta de un proyecto nuevo |
+| `hub_actualizar_proyecto` | Estado, prioridad, próximo paso, resumen, notas, cliente, web, admin, banner, logo |
+| `hub_crear_proyecto` | Alta de un proyecto nuevo (web, admin, banner, logo, responsables) |
+| `hub_eliminar_proyecto` | Baja de un proyecto, con sus comentarios e imágenes (solo si se lo pedís) |
 
-No puede borrar nada ni ver o guardar contraseñas.
+Lo único que borra son proyectos, y solo si se lo pedís. No ve ni guarda contraseñas.
 
 ## Activarlo (una sola vez, ~10 minutos)
 
