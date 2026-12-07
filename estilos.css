@@ -391,3 +391,34 @@ details.p-bloque[open] summary { margin-bottom: .8rem; }
 .p-mas input, .p-mas textarea, .p-notas textarea { color: var(--tinta); font-size: .92rem; }
 details.p-bloque h4.rotulo { margin: 1.4rem 0 .6rem; }
 @media (max-width: 640px) { .p-mas { grid-template-columns: 1fr; } }
+
+/* ---------- imágenes editables en el panel ---------- */
+.p-imagenes { display: grid; grid-template-columns: 1fr 140px; gap: .8rem; margin: 1.2rem 0 .4rem; }
+.p-img {
+  position: relative; height: 130px; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--linea-fuerte); background: var(--fondo) center / cover no-repeat;
+  display: flex; flex-direction: column; justify-content: space-between; padding: .6rem;
+}
+.p-banner.sin-foto {
+  background-image: radial-gradient(circle at 85% 25%, var(--senal) 0 14px, transparent 15px),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / .05) 0 2px, transparent 2px 10px);
+}
+.p-img-rotulo {
+  align-self: flex-start; font-size: .72rem; background: rgb(0 0 0 / .55); color: #fff;
+  padding: .15rem .5rem; border-radius: 99px;
+}
+.p-logo { align-items: center; background: #f4f2ee; }
+.p-logo img { max-width: 64px; max-height: 64px; object-fit: contain; margin-top: .2rem; }
+.p-img-botones { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: center; }
+.p-banner .p-img-botones { justify-content: flex-start; }
+.mini {
+  font-size: .75rem; font-weight: 600; padding: .25rem .65rem; border-radius: 99px; cursor: pointer;
+  background: var(--tinta); color: var(--fondo);
+}
+.mini:hover { background: var(--senal); }
+button.mini { background: rgb(0 0 0 / .6); color: #fff; }
+.p-logo button.mini { background: #d9d5ce; color: #262626; }
+.p-peligro { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px dashed var(--linea-fuerte); display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
+.eliminar { color: var(--senal); border: 1px solid var(--senal); border-radius: 99px; padding: .4rem 1rem; font-size: .88rem; }
+.eliminar[data-armado] { background: var(--senal); color: #1a1a1a; }
+@media (max-width: 640px) { .p-imagenes { grid-template-columns: 1fr; } }

@@ -53,6 +53,17 @@ async function almacenVivo() {
     async borrar(tabla, id) {
       falla(await sb.from(tabla).delete().eq("id", id));
     },
+    // Imágenes en Supabase Storage (espacio "proyectos", público para ver, solo miembros suben)
+    async subirImagen(archivo, proyectoId, tipo) {
+      const ext = (archivo.name?.split(".").pop() || archivo.type.split("/")[1] || "png").toLowerCase().replace("svg+xml", "svg");
+      const ruta = `${proyectoId}/${tipo}-${Date.now()}.${ext}`;
+      falla(await sb.storage.from("proyectos").upload(ruta, archivo, { contentType: archivo.type, cacheControl: "31536000" }));
+      return sb.storage.from("proyectos").getPublicUrl(ruta).data.publicUrl;
+    },
+    async borrarImagenes(proyectoId) {
+      const lista = falla(await sb.storage.from("proyectos").list(proyectoId));
+      if (lista?.length) falla(await sb.storage.from("proyectos").remove(lista.map((f) => `${proyectoId}/${f.name}`)));
+    },
     // cb(tabla, evento, fila) en cada cambio; estado(true/false) según la conexión
     escuchar(cb, estado) {
       canal = sb.channel("lab-hub");
@@ -138,6 +149,16 @@ function almacenDemo() {
       d[tabla] = d[tabla].filter((x) => x.id !== id);
       guardar(d, tabla, "DELETE", f || { id });
     },
+    // En la demo las imágenes quedan dentro de los datos del navegador
+    subirImagen(archivo) {
+      return new Promise((ok, mal) => {
+        const r = new FileReader();
+        r.onload = () => ok(r.result);
+        r.onerror = () => mal(new Error("No se pudo leer la imagen"));
+        r.readAsDataURL(archivo);
+      });
+    },
+    async borrarImagenes() {},
     escuchar(cb, estado) {
       oyente = null; // los cambios propios ya se pintan al hacerlos
       aviso && (aviso.onmessage = (e) => cb(e.data.tabla, e.data.evento, e.data.fila));

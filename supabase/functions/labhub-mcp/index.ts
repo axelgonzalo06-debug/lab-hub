@@ -267,6 +267,10 @@ const herramientas: Record<string, { def: any; correr: (a: any) => Promise<strin
           notas: { type: "string" },
           web: { type: "string", description: "URL pública del sitio." },
           admin: { type: "string", description: "URL del administrador." },
+          nombre: { type: "string" },
+          cliente: { type: "string" },
+          portada: { type: "string", description: "URL de la imagen del banner (vacío para quitarla)." },
+          logo: { type: "string", description: "URL del logo (vacío para quitarlo)." },
         },
       },
       annotations: { title: "Actualizar proyecto", readOnlyHint: false, destructiveHint: false, idempotentHint: true },
@@ -279,7 +283,7 @@ const herramientas: Record<string, { def: any; correr: (a: any) => Promise<strin
         cambios.estado = a.estado;
       }
       if (a.prioridad != null) cambios.prioridad = prio(a.prioridad);
-      for (const k of ["proximo_paso", "resumen", "notas", "web", "admin"]) if (typeof a[k] === "string") cambios[k] = a[k].trim();
+      for (const k of ["proximo_paso", "resumen", "notas", "web", "admin", "nombre", "cliente", "portada", "logo"]) if (typeof a[k] === "string") cambios[k] = a[k].trim();
       if (!Object.keys(cambios).length) throw new ErrorUsuario("No pasaste ningún cambio.");
       const { error } = await db.from("proyectos").update(cambios).eq("id", p!.id);
       if (error) throw error;

@@ -320,16 +320,8 @@ function avanceDe(p) {
 const progresoDe = (p) => avanceDe(p).pct;
 
 // ---------------------------------------------------------------- fotos y logos
-// Orden: foto propia del proyecto > imagen guardada en el repo > captura automática de la web
+// Orden: imagen cargada en el proyecto (Supabase) > captura automática de la web
 // (solo si llegó la captura real, nunca el cartel de "Generating preview") > portada grafito.
-const RECURSOS = {
-  burano: { portada: "img/proyectos/burano-portada.jpg", logo: "img/proyectos/burano-logo.png" },
-  // Portadas propias (sin texto, el nombre lo pone la tarjeta) para los que no tienen web con imagen
-  radar: { portada: "img/proyectos/radar-portada.svg" },
-  noelia: { portada: "img/proyectos/noelia-portada.svg" },
-  "marina-goyen": { portada: "img/proyectos/marina-goyen-portada.svg" },
-  supia: { portada: "img/proyectos/supia-portada.jpg", logo: "img/proyectos/supia-logo.png" },
-};
 const hostDe = (url) => { try { return new URL(url).origin; } catch (_) { return ""; } };
 
 const imagenes = new Map(); // clave -> { estado: "cargando" | "ok" | "no", url }
@@ -380,18 +372,12 @@ async function buscarLogo(origen) {
 }
 
 function portadaDe(p) {
-  // Una foto propia solo se usa si carga de verdad; si no, sigue con la del repo
-  // Las imágenes del repo (img/proyectos/) las maneja RECURSOS: un camino viejo guardado en la base no las pisa
-  if (p.portada && !/img\/proyectos\/|\.svg(\?|$)/i.test(p.portada)) {
-    const propia = comprobada("foto:" + p.portada, async () => ((await cargarImagen(p.portada))?.naturalWidth ? p.portada : ""));
-    if (propia) return propia;
-  }
-  if (RECURSOS[p.id]?.portada) return RECURSOS[p.id].portada;
+  if (p.portada) return p.portada;
   const web = webDe(p);
   return web ? comprobada("captura:" + web, () => buscarCaptura(web)) : "";
 }
 function logoDe(p) {
-  if (RECURSOS[p.id]?.logo) return RECURSOS[p.id].logo;
+  if (p.logo) return p.logo;
   const origen = hostDe(webDe(p));
   return origen ? comprobada("logo:" + origen, () => buscarLogo(origen)) : "";
 }
@@ -495,12 +481,28 @@ function pintarPanel(completo) {
     const foto = portadaDe(p);
     P.innerHTML = `
     <div class="p-cab">
-      <div class="p-foto ${foto ? "" : "sin-foto"}" ${foto ? `style="background-image:url('${esc(foto)}')"` : ""}></div>
       <div class="p-titulo">
         <input class="p-nombre" data-campo="nombre" value="${esc(p.nombre)}" aria-label="Nombre">
         <select class="p-estado" data-campo="estado" aria-label="Estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === p.estado ? "selected" : ""}>${v}</option>`).join("")}</select>
       </div>
       <button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="p-imagenes">
+      <div class="p-img p-banner ${foto ? "" : "sin-foto"}" ${foto ? `style="background-image:url('${esc(foto)}')"` : ""}>
+        <span class="p-img-rotulo">Banner${p.portada ? "" : foto ? " · captura automática" : ""}</span>
+        <div class="p-img-botones">
+          <label class="mini">${p.portada ? "Cambiar" : "Subir"}<input type="file" accept="image/*" data-subir="portada" hidden></label>
+          ${p.portada ? `<button class="mini" data-accion="quitar-img" data-img="portada">Quitar</button>` : ""}
+        </div>
+      </div>
+      <div class="p-img p-logo">
+        ${logoDe(p) ? `<img src="${esc(logoDe(p))}" alt="">` : `<span class="suave chico">Sin logo</span>`}
+        <div class="p-img-botones">
+          <label class="mini">${p.logo ? "Cambiar" : "Subir"}<input type="file" accept="image/*" data-subir="logo" hidden></label>
+          ${p.logo ? `<button class="mini" data-accion="quitar-img" data-img="logo">Quitar</button>` : ""}
+        </div>
+      </div>
     </div>
 
     <div class="p-avance" title="Se calcula solo con las tareas">
@@ -532,13 +534,18 @@ function pintarPanel(completo) {
         <label>Cliente<input data-campo="cliente" value="${esc(p.cliente)}"></label>
         <label>Web<input data-campo="web" type="url" value="${esc(p.web || "")}" placeholder="${esc(webDe({ ...p, web: "" }) || "https://…")}"></label>
         <label>Admin<input data-campo="admin" type="url" value="${esc(p.admin || "")}" placeholder="${esc(adminDe({ ...p, admin: "" }) || "https://…/admin")}"></label>
-        <label>Foto propia (opcional)<input data-campo="portada" type="url" value="${esc(p.portada || "")}" placeholder="Si no, se usa una captura de la web"></label>
+        <label>Banner (dirección de una imagen)<input data-campo="portada" type="url" value="${esc(p.portada || "")}" placeholder="O subilo arriba; si no, captura de la web"></label>
+        <label>Logo (dirección de una imagen)<input data-campo="logo" type="url" value="${esc(p.logo || "")}" placeholder="O subilo arriba"></label>
       </div>
       <h4 class="rotulo">Otros enlaces</h4><div id="p-enlaces"></div>
       <h4 class="rotulo">Accesos <span class="suave chico">(sin contraseñas: usuario y dónde está la clave)</span></h4><div id="p-accesos"></div>
       <h4 class="rotulo">Ficha técnica</h4>
       <div class="ficha">${FICHA.map(([k, n]) => `<label>${n}<input data-ficha="${k}" value="${esc(p.ficha?.[k] || "")}"></label>`).join("")}</div>
       <label class="p-notas">Notas<textarea data-campo="notas" rows="2">${esc(p.notas)}</textarea></label>
+      <div class="p-peligro">
+        <button class="eliminar" data-accion="eliminar-proyecto">Eliminar proyecto</button>
+        <span class="suave chico">Borra el proyecto, sus comentarios e imágenes. Las tareas quedan sin proyecto.</span>
+      </div>
     </details>
 
     <p class="p-pie suave chico">Actualizado ${hace(p.actualizado)}</p>`;
@@ -589,6 +596,18 @@ function pintarPanelListas(p) {
 $("#panel").addEventListener("change", (e) => {
   const p = proyecto(abierto);
   const el = e.target;
+  if (el.dataset.subir) {
+    const archivo = el.files?.[0];
+    if (!archivo) return;
+    if (!archivo.type.startsWith("image/")) return avisar("Tiene que ser una imagen.");
+    if (archivo.size > 5 * 1024 * 1024) return avisar("La imagen pesa más de 5 MB.");
+    avisar("Subiendo imagen…");
+    return seguro(async () => {
+      const url = await A.subirImagen(archivo, p.id, el.dataset.subir);
+      await A.actualizar("proyectos", p.id, { [el.dataset.subir]: url });
+      avisar("Imagen actualizada.");
+    });
+  }
   if (el.dataset.campo) {
     const v = el.value.trim();
     if (el.dataset.campo === "nombre" && !v) return (el.value = p.nombre);
@@ -667,6 +686,27 @@ document.addEventListener("click", (e) => {
         return seguro(() => A.actualizar("proyectos", p.id, { enlaces: p.enlaces.filter((_, i) => i !== +acc.dataset.i) }));
       case "nuevo-acceso":
         return seguro(() => A.actualizar("proyectos", p.id, { accesos: [...(p.accesos || []), { servicio: "", usuario: "", donde: "" }] }));
+      case "quitar-img":
+        return seguro(() => A.actualizar("proyectos", p.id, { [acc.dataset.img]: "" }));
+      case "eliminar-proyecto": {
+        // Dos toques: el primero pide confirmación
+        if (!acc.dataset.armado) {
+          acc.dataset.armado = "1";
+          acc.textContent = "¿Seguro? Tocá de nuevo para eliminar";
+          setTimeout(() => {
+            delete acc.dataset.armado;
+            acc.textContent = "Eliminar proyecto";
+          }, 5000);
+          return;
+        }
+        const id = p.id;
+        cerrar();
+        return seguro(async () => {
+          await A.borrar("proyectos", id);
+          await A.borrarImagenes(id).catch(() => {});
+          avisar(`Proyecto eliminado: ${p.nombre}`);
+        });
+      }
       case "borrar-acceso":
         return seguro(() => A.actualizar("proyectos", p.id, { accesos: p.accesos.filter((_, i) => i !== +acc.closest("tr").dataset.i) }));
     }

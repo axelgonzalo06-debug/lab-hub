@@ -31,6 +31,8 @@ const w = dom.window;
   }));
 }
 w.structuredClone = structuredClone;
+// Las imágenes del repo se "descargan" para pasarlas a la base (en la demo quedan como data URL)
+w.fetch = async (u) => ({ ok: true, blob: async () => new w.Blob(["x"], { type: String(u).endsWith(".svg") ? "image/svg+xml" : "image/jpeg" }) });
 w.crypto.randomUUID ||= () => Math.random().toString(36).slice(2);
 const errores = [];
 w.addEventListener("error", (e) => errores.push(e.message));
@@ -78,9 +80,9 @@ ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-we
 ok(tb.querySelector(".boton.contorno").getAttribute("href") === "https://burano-web.vercel.app/admin", "Ver admin sale de los enlaces");
 ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prioridad alta = 1");
 ok(tb.querySelector(".progreso i").style.width === "0%", "progreso automático: 0 de 1 tareas");
-ok(tb.querySelector(".portada").style.backgroundImage.includes("burano-portada.jpg"), "portada guardada en el repo");
-ok(tb.querySelector(".portada .logo").src.includes("burano-logo.png"), "logo guardado en el repo");
-ok(d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage.includes("radar-portada.svg"), "Radar con portada propia");
+ok(tb.querySelector(".portada").style.backgroundImage.includes("data:image/jpeg"), "banner de Burano pasado a la base");
+ok(tb.querySelector(".portada .logo").src.startsWith("data:image"), "logo de Burano pasado a la base");
+ok(d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage.includes("data:image/svg+xml"), "Radar con portada en la base");
 ok([...d.querySelectorAll("#indice .portada, #indice-proximas .portada")].every((x) => x.style.backgroundImage), "todos los proyectos tienen imagen");
 tb.querySelector('.t-prio [data-n="2"]').click();
 await espera();
@@ -117,6 +119,26 @@ P.querySelector('#p-tareas [data-accion="alternar"]').click();
 await espera();
 ok(d.querySelector('#indice [data-abrir="burano"] .progreso i').style.width === "95%", "con todas las tareas hechas queda en 95% hasta publicar");
 ok(P.querySelector(".p-avance span").textContent.includes("1 de 1"), "el panel muestra el avance de tareas");
+
+{
+  const input = P.querySelector('[data-subir="logo"]');
+  const archivo = new w.File(["y"], "logo.png", { type: "image/png" });
+  Object.defineProperty(input, "files", { value: [archivo] });
+  input.dispatchEvent(new w.Event("change", { bubbles: true }));
+  await espera(150);
+  const g = JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.find((x) => x.id === "burano");
+  ok(g.logo.startsWith("data:image/png"), "subir logo desde el panel");
+  P.querySelector('[data-accion="quitar-img"][data-img="portada"]').click();
+  await espera();
+  ok(!JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.find((x) => x.id === "burano").portada, "quitar banner");
+  const el = () => P.querySelector('[data-accion="eliminar-proyecto"]');
+  el().click();
+  ok(el().textContent.includes("Seguro"), "eliminar pide confirmación");
+  el().click();
+  await espera();
+  ok(!JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.some((x) => x.id === "burano"), "eliminar proyecto");
+  ok(P.hidden && !d.querySelector('#indice [data-abrir="burano"]'), "desaparece de la grilla");
+}
 
 d.querySelector("#nuevo-proyecto input").value = "Café Tostado";
 d.querySelector("#nuevo-proyecto").dispatchEvent(new w.Event("submit", { cancelable: true }));

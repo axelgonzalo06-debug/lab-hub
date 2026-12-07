@@ -50,7 +50,7 @@ const CAMBIOS = [
     id: "2026-12-07-limpiar-portadas",
     async aplicar(A, D) {
       for (const p of D.proyectos) {
-        if (p.portada && /img\/proyectos\/|\.svg(\?|$)/i.test(p.portada)) await A.actualizar("proyectos", p.id, { portada: "" });
+        if (p.portada && /^img\/proyectos\//i.test(p.portada)) await A.actualizar("proyectos", p.id, { portada: "" });
       }
     },
   },
@@ -65,6 +65,33 @@ const CAMBIOS = [
       }
     },
   },
+  {
+    // Las imágenes pasan a vivir en Supabase: se suben una vez las que estaban en el repo
+    id: "2026-12-07-imagenes-a-supabase",
+    async aplicar(A, D) {
+      const DEL_REPO = {
+        burano: { portada: "img/proyectos/burano-portada.jpg", logo: "img/proyectos/burano-logo.png" },
+        supia: { portada: "img/proyectos/supia-portada.jpg", logo: "img/proyectos/supia-logo.png" },
+        radar: { portada: "img/proyectos/radar-portada.svg" },
+        noelia: { portada: "img/proyectos/noelia-portada.svg" },
+        "marina-goyen": { portada: "img/proyectos/marina-goyen-portada.svg" },
+      };
+      for (const [id, imgs] of Object.entries(DEL_REPO)) {
+        const p = D.proyectos.find((x) => x.id === id);
+        if (!p) continue;
+        const cambios = {};
+        for (const [tipo, ruta] of Object.entries(imgs)) {
+          if (p[tipo]) continue; // ya tiene una propia
+          const r = await fetch(ruta);
+          if (!r.ok) continue;
+          const blob = await r.blob();
+          const archivo = new File([blob], ruta.split("/").pop(), { type: blob.type || (ruta.endsWith(".svg") ? "image/svg+xml" : "image/png") });
+          cambios[tipo] = await A.subirImagen(archivo, id, tipo);
+        }
+        if (Object.keys(cambios).length) await A.actualizar("proyectos", id, cambios);
+      }
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
@@ -75,6 +102,7 @@ export async function aplicarCambios(A, D) {
   let algo = false;
   for (const c of CAMBIOS) {
     if (hechos.has(c.id)) continue;
+    if (algo) D = await A.cargar(); // datos frescos si un cambio anterior tocó algo
     await c.aplicar(A, D);
     hechos.add(c.id);
     localStorage.setItem(CLAVE, JSON.stringify([...hechos]));
