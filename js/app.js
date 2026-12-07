@@ -1,0 +1,549 @@
+// LAB HUB · interfaz
+import { crearAlmacen } from "./almacen.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const ESTADOS = {
+  "en-curso": "En curso",
+  revision: "En revisión",
+  publicado: "Publicado",
+  pausado: "Pausado",
+  "por-definir": "Por definir",
+  proxima: "Próxima",
+};
+const PRIOS = ["alta", "media", "baja"];
+const ORDEN = { alta: 0, media: 1, baja: 2 };
+const FICHA = [
+  ["cobro", "Cobro"],
+  ["entrega", "Fecha de entrega"],
+  ["hosting", "Hosting"],
+  ["dominio", "Dominio"],
+  ["stack", "Stack"],
+  ["version", "Versión"],
+];
+
+let A; // almacén
+let D = { miembros: [], proyectos: [], tareas: [], comentarios: [] };
+let yo = null; // miembro actual
+let filtro = "mias";
+let abierto = null; // id de proyecto en el panel
+
+// ---------------------------------------------------------------- utilidades
+const miembro = (id) => D.miembros.find((m) => m.id === id);
+const nombreDe = (id) => (id === "ambos" ? "Ambos" : miembro(id)?.nombre || id || "—");
+const inicial = (id) => (id === "ambos" ? "∞" : (miembro(id)?.nombre || "?")[0].toUpperCase());
+const proyecto = (id) => D.proyectos.find((p) => p.id === id);
+const otro = () => D.miembros.find((m) => m.id !== yo?.id);
+
+function hace(fecha) {
+  if (!fecha) return "";
+  const s = (Date.now() - new Date(fecha)) / 1000;
+  if (s < 60) return "recién";
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+  if (s < 86400 * 7) return `hace ${Math.floor(s / 86400)} d`;
+  return new Date(fecha).toLocaleDateString("es-UY", { day: "numeric", month: "short" });
+}
+const slug = (t) =>
+  t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "proyecto";
+
+function avisar(msg) {
+  let t = $("#tostada");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "tostada";
+    t.className = "tostada";
+    t.setAttribute("role", "status");
+    document.body.append(t);
+  }
+  t.textContent = msg;
+  t.classList.add("ver");
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => t.classList.remove("ver"), 3200);
+}
+
+async function seguro(fn) {
+  try {
+    await fn();
+  } catch (e) {
+    console.error(e);
+    avisar("No se pudo guardar: " + e.message);
+  }
+  await refrescar();
+}
+
+// ---------------------------------------------------------------- arranque
+(async function () {
+  A = await crearAlmacen();
+  document.body.dataset.modo = A.modo;
+  const s = await A.sesion();
+  if (s) await entrarCon(s.email);
+  else mostrarEntrada();
+})();
+
+function mostrarEntrada() {
+  $("#app").hidden = true;
+  $("#entrada").hidden = false;
+  const campos = $("#entrada-campos");
+  if (A.modo === "demo") {
+    campos.innerHTML = `
+      <p class="suave">Modo demo: los datos quedan en este navegador. Abrilo en dos pestañas para ver los cambios en vivo.</p>
+      <div class="entrada-personas">
+        <button type="button" data-email="axel@demo">Entrar como Axel</button>
+        <button type="button" data-email="diego@demo">Entrar como Diego</button>
+      </div>`;
+    $$("[data-email]", campos).forEach((b) =>
+      b.addEventListener("click", async () => {
+        await A.entrar(b.dataset.email);
+        await entrarCon(b.dataset.email);
+      })
+    );
+  } else {
+    campos.innerHTML = `
+      <label>Correo<input name="email" type="email" required autocomplete="username"></label>
+      <label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
+      <button>Entrar</button>`;
+  }
+}
+
+$("#form-entrada").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  $("#entrada-error").textContent = "";
+  try {
+    await A.entrar(f.get("email"), f.get("clave"));
+    await entrarCon(f.get("email"));
+  } catch (err) {
+    $("#entrada-error").textContent = "No se pudo entrar. Revisá el correo y la contraseña.";
+  }
+});
+
+async function entrarCon(email) {
+  try {
+    D = await A.cargar();
+  } catch (e) {
+    console.error(e);
+  }
+  yo = D.miembros.find((m) => m.email.toLowerCase() === String(email).toLowerCase());
+  if (!yo) {
+    await A.salir();
+    mostrarEntrada();
+    $("#entrada-error").textContent = "Esta cuenta no tiene acceso al hub.";
+    return;
+  }
+  $("#entrada").hidden = true;
+  $("#app").hidden = false;
+  $("#yo").textContent = yo.nombre[0];
+  $("#yo").title = yo.nombre;
+  $("#filtro-otro").textContent = otro() ? `De ${otro().nombre}` : "Del otro";
+  A.escuchar(alCambiarRemoto, (ok) => {
+    const v = $("#vivo");
+    v.classList.toggle("on", ok);
+    v.textContent = A.modo === "demo" ? "demo" : ok ? "en vivo" : "sin conexión";
+  });
+  irA(location.hash.slice(1) || "hoy");
+  pintar();
+}
+
+$("#salir").addEventListener("click", async () => {
+  await A.salir();
+  location.hash = "";
+  location.reload();
+});
+
+// Cambios que llegan del otro: refresco agrupado y aviso suave
+let pendiente;
+function alCambiarRemoto(tabla, evento, fila) {
+  clearTimeout(pendiente);
+  pendiente = setTimeout(refrescar, 150);
+  if (tabla === "comentarios" && evento === "INSERT" && fila?.autor && fila.autor !== yo?.id) {
+    avisar(`${nombreDe(fila.autor)} comentó en ${proyecto(fila.proyecto_id)?.nombre || "un proyecto"}`);
+  }
+}
+
+async function refrescar() {
+  try {
+    D = await A.cargar();
+  } catch (e) {
+    console.error(e);
+    return;
+  }
+  pintar();
+}
+
+// ---------------------------------------------------------------- navegación
+function irA(v) {
+  if (!["hoy", "proyectos", "proximas"].includes(v)) v = "hoy";
+  $$(".vista").forEach((s) => (s.hidden = s.id !== "v-" + v));
+  $$(".nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.vista === v ? "page" : "false"));
+}
+window.addEventListener("hashchange", () => irA(location.hash.slice(1)));
+
+function pintar() {
+  pintarHoy();
+  pintarIndice();
+  if (abierto) pintarPanel(false);
+}
+
+// ---------------------------------------------------------------- HOY
+function tareaHTML(t, conProyecto = true) {
+  const p = proyecto(t.proyecto_id);
+  return `
+  <li class="tarea ${t.hecha ? "hecha" : ""} p-${t.prioridad}" data-tarea="${t.id}">
+    <button class="check" data-accion="alternar" aria-label="${t.hecha ? "Marcar pendiente" : "Marcar hecha"}" aria-pressed="${t.hecha}"></button>
+    <span class="t-texto">${esc(t.texto)}</span>
+    ${conProyecto && p ? `<button class="t-proy" data-abrir="${p.id}">#${esc(p.id)}</button>` : ""}
+    <span class="avatar chico" title="${esc(nombreDe(t.para))}">${inicial(t.para)}</span>
+    <button class="t-borrar" data-accion="borrar-tarea" aria-label="Borrar">×</button>
+  </li>`;
+}
+
+function pintarHoy() {
+  const hoy = new Date();
+  $("#hoy-fecha").textContent = hoy.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
+
+  const mias = D.tareas.filter((t) => !t.hecha && (t.para === yo.id || t.para === "ambos"));
+  const altas = mias.filter((t) => t.prioridad === "alta").length;
+  $("#hoy-resumen").textContent = mias.length
+    ? `${mias.length} pendiente${mias.length > 1 ? "s" : ""} para vos${altas ? ` · ${altas} con prioridad alta` : ""}.`
+    : "Nada pendiente para vos. Buen momento para mirar los proyectos.";
+
+  const pasa = (t) =>
+    filtro === "todas" ? true : filtro === "ambos" ? t.para === "ambos" : filtro === "otro" ? t.para === otro()?.id : t.para === yo.id || t.para === "ambos";
+  const vis = D.tareas.filter(pasa);
+  const pend = vis.filter((t) => !t.hecha).sort((a, b) => ORDEN[a.prioridad] - ORDEN[b.prioridad] || new Date(a.creado) - new Date(b.creado));
+
+  $("#hoy-tareas").innerHTML = pend.length
+    ? PRIOS.map((pr) => {
+        const g = pend.filter((t) => t.prioridad === pr);
+        return g.length ? `<h3 class="rotulo r-${pr}">${pr}</h3><ul class="tareas">${g.map((t) => tareaHTML(t)).join("")}</ul>` : "";
+      }).join("")
+    : `<p class="vacio">Sin pendientes acá.</p>`;
+
+  const hechas = vis.filter((t) => t.hecha).sort((a, b) => new Date(b.hecha_en || 0) - new Date(a.hecha_en || 0));
+  $("#hechas").hidden = !hechas.length;
+  $("#hechas summary").textContent = `Hechas · ${hechas.length}`;
+  $("#hoy-hechas").innerHTML = hechas.slice(0, 30).map((t) => tareaHTML(t)).join("");
+
+  pintarFeed();
+}
+
+function pintarFeed() {
+  const ev = [
+    ...D.comentarios.map((c) => ({ f: c.creado, quien: c.autor, p: c.proyecto_id, html: `comentó: <q>${esc(c.texto.length > 120 ? c.texto.slice(0, 120) + "…" : c.texto)}</q>` })),
+    ...D.tareas.filter((t) => t.hecha && t.hecha_en).map((t) => ({ f: t.hecha_en, quien: t.hecha_por, p: t.proyecto_id, html: `completó <s>${esc(t.texto)}</s>` })),
+    ...D.tareas.map((t) => ({ f: t.creado, quien: t.creado_por, p: t.proyecto_id, html: `agregó <em>${esc(t.texto)}</em>` })),
+  ]
+    .filter((e) => e.f)
+    .sort((a, b) => new Date(b.f) - new Date(a.f))
+    .slice(0, 14);
+  $("#feed").innerHTML = ev.length
+    ? ev
+        .map(
+          (e) => `<li>
+        <span class="avatar chico">${e.quien ? inicial(e.quien) : "·"}</span>
+        <div><b>${esc(e.quien ? nombreDe(e.quien) : "Alguien")}</b> ${e.html}
+          <div class="meta">${e.p && proyecto(e.p) ? `<button class="t-proy" data-abrir="${e.p}">#${esc(e.p)}</button> · ` : ""}${hace(e.f)}</div>
+        </div></li>`
+        )
+        .join("")
+    : `<li class="vacio">Todavía no hay movimiento.</li>`;
+}
+
+$("#filtros").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]");
+  if (!b) return;
+  filtro = b.dataset.f;
+  $$("#filtros [data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  pintarHoy();
+});
+
+// Alta rápida: "texto #proyecto !alta @diego"
+function interpretar(txt, proyectoFijo) {
+  let proyecto_id = proyectoFijo || null;
+  let prioridad = "media";
+  let para = yo.id;
+  const limpio = txt
+    .replace(/(^|\s)#([\w-]+)/g, (_, a, n) => {
+      const p = D.proyectos.find((x) => x.id === n.toLowerCase()) || D.proyectos.find((x) => x.id.startsWith(n.toLowerCase()) || slug(x.nombre).startsWith(n.toLowerCase()));
+      if (p) proyecto_id = p.id;
+      return p ? a : `${a}#${n}`;
+    })
+    .replace(/(^|\s)!(alta|media|baja)\b/gi, (_, a, n) => ((prioridad = n.toLowerCase()), a))
+    .replace(/(^|\s)@([\w]+)/g, (_, a, n) => {
+      const m = n.toLowerCase() === "ambos" ? "ambos" : D.miembros.find((x) => x.id === n.toLowerCase() || x.nombre.toLowerCase() === n.toLowerCase())?.id;
+      if (m) para = m;
+      return m ? a : `${a}@${n}`;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+  return { texto: limpio, proyecto_id, prioridad, para, creado_por: yo.id };
+}
+
+$("#rapida").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const i = $("#rapida-texto");
+  const t = interpretar(i.value);
+  if (!t.texto) return;
+  i.value = "";
+  seguro(() => A.crear("tareas", t));
+});
+
+// ---------------------------------------------------------------- índice de proyectos
+function barras(p) {
+  const n = { alta: 3, media: 2, baja: 1 }[p] || 1;
+  return `<span class="barras b-${p}" title="Prioridad ${p}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+}
+function filaHTML(p, i) {
+  const abiertas = D.tareas.filter((t) => t.proyecto_id === p.id && !t.hecha).length;
+  const coms = D.comentarios.filter((c) => c.proyecto_id === p.id);
+  const ultimo = [p.actualizado, ...coms.map((c) => c.creado)].filter(Boolean).sort().pop();
+  return `
+  <li class="fila" data-abrir="${p.id}" tabindex="0">
+    <span class="num">${String(i + 1).padStart(2, "0")}</span>
+    <div class="f-nombre"><b>${esc(p.nombre)}</b><span>${esc(p.cliente)}</span></div>
+    <span class="estado e-${p.estado}">${esc(ESTADOS[p.estado] || p.estado)}</span>
+    ${barras(p.prioridad)}
+    <p class="f-paso">${p.proximo_paso ? esc(p.proximo_paso) : `<span class="falta">sin próximo paso</span>`}</p>
+    <span class="f-meta">${abiertas ? `${abiertas} tarea${abiertas > 1 ? "s" : ""}` : ""}${coms.length ? ` · ${coms.length} coment.` : ""}<br>${hace(ultimo)}</span>
+  </li>`;
+}
+function pintarIndice() {
+  const q = $("#buscar").value.trim().toLowerCase();
+  const orden = (a, b) => ORDEN[a.prioridad] - ORDEN[b.prioridad] || a.nombre.localeCompare(b.nombre);
+  const act = D.proyectos
+    .filter((p) => p.estado !== "proxima")
+    .filter((p) => !q || [p.nombre, p.cliente, p.resumen, p.proximo_paso].join(" ").toLowerCase().includes(q))
+    .sort(orden);
+  $("#indice").innerHTML = act.map(filaHTML).join("") || `<li class="vacio">Sin resultados.</li>`;
+  const prox = D.proyectos.filter((p) => p.estado === "proxima").sort(orden);
+  $("#indice-proximas").innerHTML = prox.map(filaHTML).join("") || `<li class="vacio">No hay próximas.</li>`;
+}
+$("#buscar").addEventListener("input", pintarIndice);
+
+$("#nuevo-proyecto").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nombre = e.target.elements.nombre.value.trim();
+  if (!nombre) return;
+  let id = slug(nombre);
+  for (let n = 2; proyecto(id); n++) id = `${slug(nombre)}-${n}`;
+  e.target.elements.nombre.value = "";
+  seguro(() =>
+    A.crear("proyectos", { id, nombre, cliente: "", resumen: "", estado: "por-definir", prioridad: "media", responsables: [yo.id], proximo_paso: "", enlaces: [], accesos: [], ficha: {}, notas: "" })
+  ).then(() => proyecto(id) && abrir(id));
+});
+
+// ---------------------------------------------------------------- panel de proyecto
+function abrir(id) {
+  abierto = id;
+  $("#velo").hidden = false;
+  $("#panel").hidden = false;
+  document.body.classList.add("con-panel");
+  pintarPanel(true);
+}
+function cerrar() {
+  abierto = null;
+  $("#velo").hidden = true;
+  $("#panel").hidden = true;
+  document.body.classList.remove("con-panel");
+}
+$("#velo").addEventListener("click", cerrar);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && abierto) cerrar();
+  if (e.key === "Enter" && e.target.matches(".fila")) abrir(e.target.dataset.abrir);
+});
+
+function pintarPanel(completo) {
+  const p = proyecto(abierto);
+  const P = $("#panel");
+  if (!p) return cerrar();
+  const enfocado = P.contains(document.activeElement) && document.activeElement.matches("input, textarea, select, [contenteditable]");
+
+  if (completo || !enfocado) {
+    // Conservar lo que estaba abierto o a medio escribir
+    const abiertos = completo ? [] : $$("details", P).map((d) => d.open);
+    const borrador = completo ? "" : $("#p-comentar textarea", P)?.value || "";
+    const scroll = P.scrollTop;
+    P.innerHTML = `
+    <div class="p-cab">
+      <div>
+        <input class="p-nombre" data-campo="nombre" value="${esc(p.nombre)}" aria-label="Nombre">
+        <input class="p-cliente" data-campo="cliente" value="${esc(p.cliente)}" placeholder="Cliente" aria-label="Cliente">
+      </div>
+      <button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="p-controles">
+      <label>Estado<select data-campo="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === p.estado ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label>Prioridad<select data-campo="prioridad">${PRIOS.map((k) => `<option ${k === p.prioridad ? "selected" : ""}>${k}</option>`).join("")}</select></label>
+      <div class="p-resp"><span>Responsables</span>${D.miembros
+        .map((m) => `<button data-accion="resp" data-m="${m.id}" aria-pressed="${(p.responsables || []).includes(m.id)}">${esc(m.nombre)}</button>`)
+        .join("")}</div>
+    </div>
+
+    <label class="p-paso"><span class="rotulo">Próximo paso</span>
+      <textarea data-campo="proximo_paso" rows="2" placeholder="¿Qué es lo siguiente?">${esc(p.proximo_paso)}</textarea></label>
+    <label class="p-bloque"><span class="rotulo">De qué se trata</span>
+      <textarea data-campo="resumen" rows="2" placeholder="Resumen corto">${esc(p.resumen)}</textarea></label>
+
+    <section class="p-bloque"><h3 class="rotulo">Enlaces</h3><div id="p-enlaces"></div></section>
+
+    <section class="p-bloque"><h3 class="rotulo">Tareas</h3>
+      <ul id="p-tareas" class="tareas"></ul>
+      <form id="p-nueva-tarea" class="rapida chica" autocomplete="off">
+        <input placeholder="Nueva tarea para ${esc(p.nombre)}…  !alta  @diego" aria-label="Nueva tarea"><button>+</button>
+      </form>
+    </section>
+
+    <section class="p-bloque"><h3 class="rotulo">Comentarios</h3>
+      <ol id="p-comentarios" class="comentarios"></ol>
+      <form id="p-comentar" class="comentar">
+        <textarea rows="2" placeholder="Escribí un comentario…  (Ctrl/⌘ + Enter para enviar)" aria-label="Comentario"></textarea>
+        <button>Comentar</button>
+      </form>
+    </section>
+
+    <details class="p-bloque"><summary class="rotulo">Accesos</summary>
+      <p class="suave chico">Sin contraseñas: anotá el usuario y dónde está guardada la clave.</p>
+      <div id="p-accesos"></div>
+    </details>
+
+    <details class="p-bloque"><summary class="rotulo">Ficha técnica</summary>
+      <div class="ficha">${FICHA.map(([k, n]) => `<label>${n}<input data-ficha="${k}" value="${esc(p.ficha?.[k] || "")}"></label>`).join("")}</div>
+      <label>Notas<textarea data-campo="notas" rows="2">${esc(p.notas)}</textarea></label>
+    </details>
+
+    <p class="p-pie suave chico">Actualizado ${hace(p.actualizado)}</p>`;
+    $$("details", P).forEach((d, i) => abiertos[i] && (d.open = true));
+    $("#p-comentar textarea", P).value = borrador;
+    if (!completo) P.scrollTop = scroll;
+  }
+  pintarPanelListas(p);
+}
+
+function pintarPanelListas(p) {
+  const P = $("#panel");
+  const ts = D.tareas.filter((t) => t.proyecto_id === p.id).sort((a, b) => a.hecha - b.hecha || ORDEN[a.prioridad] - ORDEN[b.prioridad]);
+  $("#p-tareas", P).innerHTML = ts.map((t) => tareaHTML(t, false)).join("") || `<li class="vacio">Sin tareas.</li>`;
+
+  const cs = D.comentarios.filter((c) => c.proyecto_id === p.id);
+  $("#p-comentarios", P).innerHTML =
+    cs
+      .map(
+        (c) => `<li class="${c.autor === yo.id ? "mio" : ""}">
+      <span class="avatar chico">${inicial(c.autor)}</span>
+      <div><div class="meta"><b>${esc(nombreDe(c.autor))}</b> · ${hace(c.creado)}
+        ${c.autor === yo.id ? `<button class="t-borrar" data-accion="borrar-comentario" data-id="${c.id}" aria-label="Borrar comentario">×</button>` : ""}</div>
+      <p>${esc(c.texto).replace(/\n/g, "<br>")}</p></div></li>`
+      )
+      .join("") || `<li class="vacio">Sin comentarios todavía.</li>`;
+
+  const enfocado = (sel) => P.querySelector(sel)?.contains(document.activeElement);
+  if (!enfocado("#p-enlaces"))
+    $("#p-enlaces", P).innerHTML = `<ul class="enlaces">${(p.enlaces || [])
+      .map((e, i) => `<li><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.nombre || e.url)} ↗</a><button class="t-borrar" data-accion="borrar-enlace" data-i="${i}" aria-label="Quitar">×</button></li>`)
+      .join("")}</ul>
+      <form id="p-nuevo-enlace" class="linea" autocomplete="off"><input name="nombre" placeholder="Nombre"><input name="url" type="url" placeholder="https://…" required><button>+</button></form>`;
+
+  if (!enfocado("#p-accesos"))
+    $("#p-accesos", P).innerHTML = `<table class="accesos"><thead><tr><th>Servicio</th><th>Usuario</th><th>Clave guardada en</th><th></th></tr></thead><tbody>${(p.accesos || [])
+      .map(
+        (a, i) => `<tr data-i="${i}">
+        <td><input data-acceso="servicio" value="${esc(a.servicio)}" aria-label="Servicio"></td>
+        <td><input data-acceso="usuario" value="${esc(a.usuario)}" aria-label="Usuario"></td>
+        <td><input data-acceso="donde" value="${esc(a.donde)}" placeholder="ej.: Bitwarden › LAB" aria-label="Dónde está la clave"></td>
+        <td><button class="t-borrar" data-accion="borrar-acceso" aria-label="Quitar">×</button></td></tr>`
+      )
+      .join("")}</tbody></table><button class="txt" data-accion="nuevo-acceso">+ Agregar acceso</button>`;
+}
+
+// Edición en el panel (se guarda al salir del campo)
+$("#panel").addEventListener("change", (e) => {
+  const p = proyecto(abierto);
+  const el = e.target;
+  if (el.dataset.campo) {
+    const v = el.value.trim();
+    if (el.dataset.campo === "nombre" && !v) return (el.value = p.nombre);
+    return seguro(() => A.actualizar("proyectos", p.id, { [el.dataset.campo]: v }));
+  }
+  if (el.dataset.ficha) return seguro(() => A.actualizar("proyectos", p.id, { ficha: { ...(p.ficha || {}), [el.dataset.ficha]: el.value.trim() } }));
+  if (el.dataset.acceso) {
+    const i = +el.closest("tr").dataset.i;
+    const accesos = structuredClone(p.accesos || []);
+    accesos[i][el.dataset.acceso] = el.value.trim();
+    return seguro(() => A.actualizar("proyectos", p.id, { accesos }));
+  }
+});
+
+$("#panel").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const p = proyecto(abierto);
+  const f = e.target;
+  if (f.id === "p-nueva-tarea") {
+    const i = $("input", f);
+    const t = interpretar(i.value, p.id);
+    if (!t.texto) return;
+    i.value = "";
+    return seguro(() => A.crear("tareas", t));
+  }
+  if (f.id === "p-comentar") {
+    const ta = $("textarea", f);
+    const texto = ta.value.trim();
+    if (!texto) return;
+    ta.value = "";
+    return seguro(() => A.crear("comentarios", { proyecto_id: p.id, autor: yo.id, texto }));
+  }
+  if (f.id === "p-nuevo-enlace") {
+    const url = f.elements.url.value.trim();
+    if (!/^https?:\/\//i.test(url)) return avisar("El enlace tiene que empezar con https://");
+    const enlaces = [...(p.enlaces || []), { nombre: f.elements.nombre.value.trim() || url.replace(/^https?:\/\//, ""), url }];
+    f.reset();
+    return seguro(() => A.actualizar("proyectos", p.id, { enlaces }));
+  }
+});
+
+$("#panel").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.target.closest("#p-comentar")) {
+    e.preventDefault();
+    $("#p-comentar").requestSubmit();
+  }
+});
+
+// Clicks globales: abrir proyecto, tareas, acciones del panel
+document.addEventListener("click", (e) => {
+  const acc = e.target.closest("[data-accion]");
+  if (acc) {
+    const p = proyecto(abierto);
+    const tid = acc.closest("[data-tarea]")?.dataset.tarea;
+    switch (acc.dataset.accion) {
+      case "cerrar":
+        return cerrar();
+      case "alternar": {
+        const t = D.tareas.find((x) => x.id === tid);
+        return seguro(() => A.actualizar("tareas", tid, { hecha: !t.hecha, hecha_en: t.hecha ? null : new Date().toISOString(), hecha_por: t.hecha ? null : yo.id }));
+      }
+      case "borrar-tarea":
+        return seguro(() => A.borrar("tareas", tid));
+      case "borrar-comentario":
+        return seguro(() => A.borrar("comentarios", acc.dataset.id));
+      case "resp": {
+        const r = new Set(p.responsables || []);
+        r.has(acc.dataset.m) ? r.delete(acc.dataset.m) : r.add(acc.dataset.m);
+        return seguro(() => A.actualizar("proyectos", p.id, { responsables: [...r] }));
+      }
+      case "borrar-enlace":
+        return seguro(() => A.actualizar("proyectos", p.id, { enlaces: p.enlaces.filter((_, i) => i !== +acc.dataset.i) }));
+      case "nuevo-acceso":
+        return seguro(() => A.actualizar("proyectos", p.id, { accesos: [...(p.accesos || []), { servicio: "", usuario: "", donde: "" }] }));
+      case "borrar-acceso":
+        return seguro(() => A.actualizar("proyectos", p.id, { accesos: p.accesos.filter((_, i) => i !== +acc.closest("tr").dataset.i) }));
+    }
+  }
+  const ab = e.target.closest("[data-abrir]");
+  if (ab) abrir(ab.dataset.abrir);
+});
+
+// Los "hace X min" se mantienen al día
+setInterval(() => yo && pintar(), 60_000);

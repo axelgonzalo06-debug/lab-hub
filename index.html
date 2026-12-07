@@ -6,90 +6,101 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#333333">
   <title>LAB HUB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <a class="saltar" href="#principal">Ir al contenido</a>
-
-  <header class="cabecera">
-    <div class="marca">
-      <span class="marca-iso" aria-hidden="true">L</span>
-      <h1>LAB <em>HUB</em></h1>
-    </div>
-    <nav class="pestanas" role="tablist">
-      <button role="tab" data-vista="hoy" aria-selected="true">Hoy</button>
-      <button role="tab" data-vista="proyectos">Proyectos</button>
-      <button role="tab" data-vista="proximas">Próximas</button>
-    </nav>
-    <label class="quien">
-      <span>Soy</span>
-      <select id="yo"></select>
-    </label>
-  </header>
-
-  <main id="principal">
-    <!-- HOY: prioridades y tareas -->
-    <section id="vista-hoy" class="vista">
-      <div class="vista-tit">
-        <h2>Prioridades</h2>
-        <p class="sub" id="fecha-hoy"></p>
-      </div>
-      <div id="prioridades" class="prioridades"></div>
-
-      <div class="vista-tit">
-        <h2>Tareas</h2>
-        <div class="filtros" id="filtro-tareas">
-          <button data-f="mias" class="activo">Mías</button>
-          <button data-f="ambos">Compartidas</button>
-          <button data-f="todas">Todas</button>
-        </div>
-      </div>
-
-      <form id="nueva-tarea" class="nueva-tarea" autocomplete="off">
-        <input name="texto" placeholder="Nueva tarea…" required>
-        <select name="proyecto" aria-label="Proyecto"></select>
-        <select name="para" aria-label="Para quién"></select>
-        <select name="prioridad" aria-label="Prioridad">
-          <option value="alta">Alta</option>
-          <option value="media" selected>Media</option>
-          <option value="baja">Baja</option>
-        </select>
-        <button type="submit">Agregar</button>
+  <!-- Entrada -->
+  <section id="entrada" class="entrada" hidden>
+    <div class="entrada-caja">
+      <p class="marca-grande">LAB<span>/</span>HUB</p>
+      <form id="form-entrada" autocomplete="on">
+        <div id="entrada-campos"></div>
+        <p id="entrada-error" class="error" role="alert"></p>
       </form>
+    </div>
+  </section>
 
-      <ul id="tareas" class="tareas"></ul>
-      <details class="hechas">
-        <summary>Hechas (<span id="n-hechas">0</span>)</summary>
-        <ul id="tareas-hechas" class="tareas"></ul>
-      </details>
-    </section>
-
-    <!-- PROYECTOS: carpetas -->
-    <section id="vista-proyectos" class="vista" hidden>
-      <div class="vista-tit">
-        <h2>Proyectos</h2>
-        <input id="buscar" type="search" placeholder="Buscar…" aria-label="Buscar proyecto">
+  <!-- App -->
+  <div id="app" hidden>
+    <header class="barra">
+      <a class="marca" href="#hoy">LAB<span>/</span>HUB</a>
+      <nav class="nav">
+        <a href="#hoy" data-vista="hoy">Hoy</a>
+        <a href="#proyectos" data-vista="proyectos">Proyectos</a>
+        <a href="#proximas" data-vista="proximas">Próximas</a>
+      </nav>
+      <div class="barra-der">
+        <span id="vivo" class="vivo" title="Conexión">conectando…</span>
+        <span id="yo" class="avatar"></span>
+        <button id="salir" class="txt">Salir</button>
       </div>
-      <div id="lista-proyectos" class="carpetas"></div>
-    </section>
+    </header>
 
-    <!-- PRÓXIMAS -->
-    <section id="vista-proximas" class="vista" hidden>
-      <div class="vista-tit">
-        <h2>Próximas</h2>
-        <p class="sub">Proyectos que todavía no arrancaron.</p>
-      </div>
-      <div id="lista-proximas" class="carpetas"></div>
-    </section>
-  </main>
+    <main>
+      <!-- HOY -->
+      <section id="v-hoy" class="vista">
+        <div class="hoy">
+          <div class="hoy-principal">
+            <h1 id="hoy-fecha" class="fecha"></h1>
+            <p id="hoy-resumen" class="suave"></p>
 
-  <!-- Detalle de un proyecto -->
-  <dialog id="detalle" class="detalle"></dialog>
+            <form id="rapida" class="rapida" autocomplete="off">
+              <input id="rapida-texto" placeholder="Nueva tarea…   #proyecto  !alta  @diego" aria-label="Nueva tarea">
+              <button>Agregar</button>
+            </form>
 
-  <footer class="pie">LAB · uso interno</footer>
+            <div class="filtros" id="filtros">
+              <button data-f="mias" aria-pressed="true">Mías</button>
+              <button data-f="otro" aria-pressed="false" id="filtro-otro">Del otro</button>
+              <button data-f="ambos" aria-pressed="false">Compartidas</button>
+              <button data-f="todas" aria-pressed="false">Todas</button>
+            </div>
+            <div id="hoy-tareas"></div>
+            <details class="hechas" id="hechas">
+              <summary>Hechas</summary>
+              <ul id="hoy-hechas" class="tareas"></ul>
+            </details>
+          </div>
+
+          <aside class="movimiento">
+            <h2 class="rotulo">Movimiento</h2>
+            <ol id="feed" class="feed"></ol>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PROYECTOS -->
+      <section id="v-proyectos" class="vista" hidden>
+        <div class="cab-vista">
+          <h1>Proyectos</h1>
+          <input id="buscar" type="search" placeholder="Buscar" aria-label="Buscar proyecto">
+        </div>
+        <ol id="indice" class="indice"></ol>
+        <form id="nuevo-proyecto" class="nuevo" autocomplete="off">
+          <span class="num">+</span>
+          <input name="nombre" placeholder="Nuevo proyecto" aria-label="Nombre del nuevo proyecto">
+        </form>
+      </section>
+
+      <!-- PRÓXIMAS -->
+      <section id="v-proximas" class="vista" hidden>
+        <div class="cab-vista">
+          <h1>Próximas</h1>
+          <p class="suave">Lo que todavía no arrancó.</p>
+        </div>
+        <ol id="indice-proximas" class="indice"></ol>
+      </section>
+    </main>
+
+    <!-- Detalle de proyecto -->
+    <div id="velo" class="velo" hidden></div>
+    <aside id="panel" class="panel" hidden aria-label="Detalle del proyecto"></aside>
+  </div>
 
   <noscript>Para ver el hub hace falta tener JavaScript activado.</noscript>
-  <script src="datos.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

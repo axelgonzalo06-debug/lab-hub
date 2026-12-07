@@ -1,31 +1,44 @@
-# LAB HUB
+# LAB/HUB
 
-Panel interno de LAB: proyectos como "carpetas" (estado, enlaces, accesos, ficha técnica),
-prioridades del día y tareas propias y compartidas.
+Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comentarios, **en tiempo real**.
 
-## Cómo está armado (v0.1)
+- **Hoy**: tus pendientes por prioridad, alta rápida (`Llamar a Lea #lea !alta @diego`) y el *movimiento*
+  de los dos (comentarios, tareas nuevas y completadas).
+- **Proyectos**: índice con estado, prioridad, próximo paso y última actividad. Cada proyecto abre un panel
+  editable con enlaces, tareas, comentarios, accesos (sin contraseñas) y ficha técnica (cobro, entrega, hosting…).
+- **Próximas**: lo que todavía no arrancó.
 
-Sitio estático, sin dependencias ni build: se abre `index.html` o se publica tal cual en Vercel.
+Sitio estático (HTML + CSS + JS, sin build) que se publica en GitHub Pages. Los datos viven en
+**Supabase** (Postgres + login + tiempo real, plan gratis).
+
+## Modo demo
+
+Si `js/config.js` no tiene las claves de Supabase, el hub arranca en **modo demo**: se entra como Axel o Diego
+sin contraseña y los datos quedan en ese navegador. Abrilo en dos pestañas para ver el "en vivo".
+
+## Conectar la base (una sola vez, ~10 minutos)
+
+1. Crear una cuenta y un proyecto en [supabase.com](https://supabase.com) (plan Free; región São Paulo).
+2. **SQL Editor › New query**: pegar y correr `supabase/esquema.sql`.
+3. En `supabase/datos-iniciales.sql`, cambiar `CORREO-DE-AXEL` y `CORREO-DE-DIEGO` por los correos reales,
+   y correrlo también en el SQL Editor.
+4. **Authentication › Users › Add user**: crear un usuario para cada uno, con esos mismos correos y una contraseña
+   (cada uno la cambia después). En **Authentication › Sign In / Providers**, apagar *Allow new users to sign up*.
+5. **Project Settings › API**: copiar *Project URL* y la *anon public key* a `js/config.js`. Esas dos son
+   públicas por diseño; lo que protege los datos es el login y los permisos del esquema (solo los correos de
+   la tabla `miembros` pueden leer o escribir).
+6. Subir el cambio a `main`: GitHub Pages lo publica solo.
+
+## Estructura
 
 | Archivo | Qué tiene |
 | --- | --- |
-| `datos.js` | Proyectos, personas, estados y tareas iniciales. **Para cargar o cambiar un proyecto, se edita acá.** |
-| `app.js` | La interfaz: pestañas Hoy / Proyectos / Próximas, tareas y detalle de cada proyecto. |
-| `estilos.css` | Estilos. Todos los colores están en variables al principio del archivo. |
+| `index.html`, `estilos.css` | Pantallas y diseño. Los colores están en variables al principio de `estilos.css`. |
+| `js/app.js` | La interfaz. |
+| `js/almacen.js` | Datos: Supabase (vivo) o este navegador (demo), con la misma interfaz. |
+| `js/semilla.js` | Proyectos y tareas iniciales (demo y `datos-iniciales.sql`). |
+| `supabase/` | Esquema, permisos y datos iniciales. `npm run semilla` regenera los datos desde `js/semilla.js`. |
+| `pruebas/humo.mjs` | Recorre el hub en modo demo. `npm install && npm test`. |
 
-- **Tareas**: por ahora se guardan en el navegador de cada uno (localStorage). Para que Axel y Diego
-  vean las mismas tareas hace falta un backend compartido (próximo paso).
-- **Accesos**: nunca se escriben contraseñas en este repositorio. Se anota el servicio, el usuario y
-  *dónde* está la clave (gestor de contraseñas). Ver `datos.js`.
-
-## Probar en local
-
-```bash
-npx serve .      # o: python3 -m http.server 8080
-```
-
-## Pendiente
-
-- Login y backend compartido para tareas y edición de proyectos desde la interfaz.
-- Completar datos de Noelia, M Lab, Web de Lea, Elena y HostHub.
-- Ajustar el acento de la paleta a los colores exactos de hostup.uy.
+**Accesos:** nunca se guardan contraseñas en el hub. Se anota el servicio, el usuario y dónde está la clave
+(gestor de contraseñas).
