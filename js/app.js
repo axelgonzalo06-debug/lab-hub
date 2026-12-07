@@ -329,8 +329,6 @@ const RECURSOS = {
   noelia: { portada: "img/proyectos/noelia-portada.svg" },
   "marina-goyen": { portada: "img/proyectos/marina-goyen-portada.svg" },
   supia: { portada: "img/proyectos/supia-portada.jpg", logo: "img/proyectos/supia-logo.png" },
-  elena: { portada: "img/proyectos/elena-portada.svg" },
-  hosthub: { portada: "img/proyectos/hosthub-portada.svg", logo: "https://hostup.uy/marca/hostup-isotipo.svg" },
 };
 const hostDe = (url) => { try { return new URL(url).origin; } catch (_) { return ""; } };
 

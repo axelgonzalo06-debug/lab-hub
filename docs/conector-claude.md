@@ -64,7 +64,7 @@ en `~/.claude/CLAUDE.md`; en cada repo de un proyecto también sirve su `CLAUDE.
 
 ```
 Lab Hub: tengo un conector "Lab Hub" (herramientas hub_*) con mis proyectos (Burano, Radar de Opinión,
-Noelia, Marina Goyen, Supia, Elena, HostHub y los que se sumen). Cuando trabajes en uno de esos proyectos,
+Noelia, Marina Goyen, Supia y los que se sumen). Cuando trabajes en uno de esos proyectos,
 mantené el hub al día sin que te lo pida:
 - Al empezar, mirá hub_resumen o hub_tareas de ese proyecto.
 - Si surge algo pendiente (para mí, para Diego o para después), creá la tarea.

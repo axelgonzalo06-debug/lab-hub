@@ -23,7 +23,7 @@ const w = dom.window;
 {
   const vieja = (id, nombre) => ({ id, nombre, cliente: "", resumen: "", estado: "por-definir", prioridad: "media", responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: {}, notas: "" });
   const { proyectos, miembros, tareas } = await import(raiz + "js/semilla.js");
-  const ps = proyectos.filter((p) => !["supia", "marina-goyen"].includes(p.id)).concat([vieja("m-lab", "M Lab"), vieja("lea", "Web de Lea")]);
+  const ps = proyectos.filter((p) => !["supia", "marina-goyen"].includes(p.id)).concat([vieja("m-lab", "M Lab"), vieja("lea", "Web de Lea"), { ...vieja("elena", "Elena"), estado: "proxima" }, { ...vieja("hosthub", "HostHub"), estado: "proxima" }]);
   w.localStorage.setItem("labhub.demo.v2", JSON.stringify({
     miembros, proyectos: ps,
     tareas: tareas.map((t, i) => ({ ...t, id: "t" + i, hecha: false, creado: new Date().toISOString() })).concat([{ id: "tm", texto: "Tarea de M Lab", proyecto_id: "m-lab", para: "axel", prioridad: "baja", hecha: false, creado: new Date().toISOString() }]),
@@ -71,7 +71,7 @@ location: {
   d.querySelector('[data-vista="proyectos"]').click();
 }
 ok(d.querySelectorAll("#indice .tarjeta").length === 5, "5 tarjetas activas: " + d.querySelectorAll("#indice .tarjeta").length);
-ok(d.querySelectorAll("#indice-proximas .tarjeta").length === 2, "2 próximas");
+ok(d.querySelectorAll("#indice-proximas .tarjeta").length === 0, "Próximas vacía (se sacaron Elena y HostHub)");
 
 const tb = d.querySelector('#indice [data-abrir="burano"]');
 ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-web.vercel.app", "Visitar web sale de los enlaces");

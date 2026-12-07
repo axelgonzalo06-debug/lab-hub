@@ -54,6 +54,17 @@ const CAMBIOS = [
       }
     },
   },
+  {
+    // Pedido del 07/12: sacar lo que estaba en Próximas (Elena, HostHub y cualquier otro de ese momento).
+    // Solo lo creado hasta ese día, para no borrar próximas nuevas si otro navegador lo corre después.
+    id: "2026-12-07-sacar-proximas",
+    async aplicar(A, D) {
+      const corte = new Date("2026-12-07T04:00:00Z");
+      for (const p of D.proyectos) {
+        if (p.estado === "proxima" && (!p.creado || new Date(p.creado) <= corte)) await A.borrar("proyectos", p.id);
+      }
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
