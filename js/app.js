@@ -291,23 +291,45 @@ $("#rapida").addEventListener("submit", (e) => {
   seguro(() => A.crear("tareas", t));
 });
 
-// ---------------------------------------------------------------- índice de proyectos
-function barras(p) {
-  const n = { alta: 3, media: 2, baja: 1 }[p] || 1;
-  return `<span class="barras b-${p}" title="Prioridad ${p}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+// ---------------------------------------------------------------- tarjetas de proyectos
+// Progreso por defecto según el estado, si no se cargó a mano
+const PROGRESO = { proxima: 0, "por-definir": 5, "en-curso": 50, pausado: 40, revision: 85, publicado: 100 };
+const progresoDe = (p) => (Number.isFinite(p.progreso) && p.progreso !== null ? p.progreso : PROGRESO[p.estado] ?? 0);
+const NUM_PRIO = { alta: 1, media: 2, baja: 3 };
+
+// "Visitar web" y "Ver admin": campos propios, o se deducen de los enlaces
+function webDe(p) {
+  return p.web || (p.enlaces || []).find((e) => !/admin|repo|github/i.test(e.nombre + e.url))?.url || "";
 }
-function filaHTML(p, i) {
-  const abiertas = D.tareas.filter((t) => t.proyecto_id === p.id && !t.hecha).length;
-  const coms = D.comentarios.filter((c) => c.proyecto_id === p.id);
-  const ultimo = [p.actualizado, ...coms.map((c) => c.creado)].filter(Boolean).sort().pop();
+function adminDe(p) {
+  return p.admin || (p.enlaces || []).find((e) => /admin/i.test(e.nombre + e.url))?.url || "";
+}
+
+function tarjetaHTML(p) {
+  const prog = Math.max(0, Math.min(100, progresoDe(p)));
+  const web = webDe(p);
+  const admin = adminDe(p);
+  const portada = p.portada
+    ? `style="background-image:linear-gradient(180deg,rgb(0 0 0 / .05) 30%,rgb(0 0 0 / .7)),url('${esc(p.portada)}')"`
+    : "";
   return `
-  <li class="fila" data-abrir="${p.id}" tabindex="0">
-    <span class="num">${String(i + 1).padStart(2, "0")}</span>
-    <div class="f-nombre"><b>${esc(p.nombre)}</b><span>${esc(p.cliente)}</span></div>
-    <span class="estado e-${p.estado}">${esc(ESTADOS[p.estado] || p.estado)}</span>
-    ${barras(p.prioridad)}
-    <p class="f-paso">${p.proximo_paso ? esc(p.proximo_paso) : `<span class="falta">sin próximo paso</span>`}</p>
-    <span class="f-meta">${abiertas ? `${abiertas} tarea${abiertas > 1 ? "s" : ""}` : ""}${coms.length ? ` · ${coms.length} coment.` : ""}<br>${hace(ultimo)}</span>
+  <li class="tarjeta" data-abrir="${p.id}" tabindex="0">
+    <div class="t-prio" role="group" aria-label="Prioridad">
+      <span>Prioridad</span>
+      ${[1, 2, 3].map((n) => `<button data-accion="prio" data-id="${p.id}" data-n="${n}" aria-pressed="${NUM_PRIO[p.prioridad] === n}" title="Prioridad ${n}">${n}</button>`).join("")}
+    </div>
+    <div class="portada ${p.portada ? "con-foto" : "sin-foto"}" ${portada}>
+      <h3>${esc(p.nombre)}${p.cliente ? `<em>${esc(p.cliente)}</em>` : ""}</h3>
+    </div>
+    <div class="t-cuerpo">
+      <p class="t-desc">${p.resumen ? esc(p.resumen) : `<span class="falta">Sin descripción todavía.</span>`}</p>
+      <p class="t-estado"><b>${esc(ESTADOS[p.estado] || p.estado)}</b>${p.proximo_paso ? ` · ${esc(p.proximo_paso)}` : ""}</p>
+      <div class="progreso" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100" title="${prog}%"><i style="width:${prog}%"></i></div>
+      <div class="t-botones">
+        ${web ? `<a class="boton solido" href="${esc(web)}" target="_blank" rel="noopener">Visitar web</a>` : `<span class="boton solido apagado">Visitar web</span>`}
+        ${admin ? `<a class="boton contorno" href="${esc(admin)}" target="_blank" rel="noopener">Ver admin</a>` : `<span class="boton contorno apagado">Ver admin</span>`}
+      </div>
+    </div>
   </li>`;
 }
 function pintarIndice() {
@@ -317,9 +339,9 @@ function pintarIndice() {
     .filter((p) => p.estado !== "proxima")
     .filter((p) => !q || [p.nombre, p.cliente, p.resumen, p.proximo_paso].join(" ").toLowerCase().includes(q))
     .sort(orden);
-  $("#indice").innerHTML = act.map(filaHTML).join("") || `<li class="vacio">Sin resultados.</li>`;
+  $("#indice").innerHTML = act.map(tarjetaHTML).join("") || `<li class="vacio">Sin resultados.</li>`;
   const prox = D.proyectos.filter((p) => p.estado === "proxima").sort(orden);
-  $("#indice-proximas").innerHTML = prox.map(filaHTML).join("") || `<li class="vacio">No hay próximas.</li>`;
+  $("#indice-proximas").innerHTML = prox.map(tarjetaHTML).join("") || `<li class="vacio">No hay próximas.</li>`;
 }
 $("#buscar").addEventListener("input", pintarIndice);
 
@@ -352,7 +374,7 @@ function cerrar() {
 $("#velo").addEventListener("click", cerrar);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && abierto) cerrar();
-  if (e.key === "Enter" && e.target.matches(".fila")) abrir(e.target.dataset.abrir);
+  if (e.key === "Enter" && e.target.matches(".tarjeta")) abrir(e.target.dataset.abrir);
 });
 
 function pintarPanel(completo) {
@@ -387,6 +409,13 @@ function pintarPanel(completo) {
       <textarea data-campo="proximo_paso" rows="2" placeholder="¿Qué es lo siguiente?">${esc(p.proximo_paso)}</textarea></label>
     <label class="p-bloque"><span class="rotulo">De qué se trata</span>
       <textarea data-campo="resumen" rows="2" placeholder="Resumen corto">${esc(p.resumen)}</textarea></label>
+
+    <div class="p-bloque p-tarjeta">
+      <label>Web<input data-campo="web" type="url" value="${esc(p.web || "")}" placeholder="${esc(webDe({ ...p, web: "" }) || "https://…")}"></label>
+      <label>Admin<input data-campo="admin" type="url" value="${esc(p.admin || "")}" placeholder="${esc(adminDe({ ...p, admin: "" }) || "https://…/admin")}"></label>
+      <label>Imagen de portada (URL)<input data-campo="portada" type="url" value="${esc(p.portada || "")}" placeholder="https://…/portada.jpg"></label>
+      <label>Progreso <output>${progresoDe(p)}%</output><input data-campo="progreso" type="range" min="0" max="100" step="5" value="${progresoDe(p)}"></label>
+    </div>
 
     <section class="p-bloque"><h3 class="rotulo">Enlaces</h3><div id="p-enlaces"></div></section>
 
@@ -463,6 +492,7 @@ function pintarPanelListas(p) {
 $("#panel").addEventListener("change", (e) => {
   const p = proyecto(abierto);
   const el = e.target;
+  if (el.dataset.campo === "progreso") return seguro(() => A.actualizar("proyectos", p.id, { progreso: +el.value }));
   if (el.dataset.campo) {
     const v = el.value.trim();
     if (el.dataset.campo === "nombre" && !v) return (el.value = p.nombre);
@@ -475,6 +505,10 @@ $("#panel").addEventListener("change", (e) => {
     accesos[i][el.dataset.acceso] = el.value.trim();
     return seguro(() => A.actualizar("proyectos", p.id, { accesos }));
   }
+});
+
+$("#panel").addEventListener("input", (e) => {
+  if (e.target.dataset.campo === "progreso") e.target.previousElementSibling.textContent = e.target.value + "%";
 });
 
 $("#panel").addEventListener("submit", (e) => {
@@ -528,6 +562,10 @@ document.addEventListener("click", (e) => {
         return seguro(() => A.borrar("tareas", tid));
       case "borrar-comentario":
         return seguro(() => A.borrar("comentarios", acc.dataset.id));
+      case "prio": {
+        const prioridad = Object.keys(NUM_PRIO).find((k) => NUM_PRIO[k] === +acc.dataset.n);
+        return seguro(() => A.actualizar("proyectos", acc.dataset.id, { prioridad }));
+      }
       case "resp": {
         const r = new Set(p.responsables || []);
         r.has(acc.dataset.m) ? r.delete(acc.dataset.m) : r.add(acc.dataset.m);
@@ -541,6 +579,7 @@ document.addEventListener("click", (e) => {
         return seguro(() => A.actualizar("proyectos", p.id, { accesos: p.accesos.filter((_, i) => i !== +acc.closest("tr").dataset.i) }));
     }
   }
+  if (e.target.closest("a, .apagado")) return;
   const ab = e.target.closest("[data-abrir]");
   if (ab) abrir(ab.dataset.abrir);
 });

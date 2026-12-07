@@ -53,10 +53,19 @@ ok(d.querySelector("#feed").textContent.includes("completó"), "movimiento muest
 location: {
   d.querySelector('[data-vista="proyectos"]').click();
 }
-ok(d.querySelectorAll("#indice .fila").length === 5, "5 proyectos activos: " + d.querySelectorAll("#indice .fila").length);
-ok(d.querySelectorAll("#indice-proximas .fila").length === 2, "2 próximas");
+ok(d.querySelectorAll("#indice .tarjeta").length === 5, "5 tarjetas activas: " + d.querySelectorAll("#indice .tarjeta").length);
+ok(d.querySelectorAll("#indice-proximas .tarjeta").length === 2, "2 próximas");
 
-d.querySelector('#indice [data-abrir="burano"]').click();
+const tb = d.querySelector('#indice [data-abrir="burano"]');
+ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-web.vercel.app", "Visitar web sale de los enlaces");
+ok(tb.querySelector(".boton.contorno").getAttribute("href") === "https://burano-web.vercel.app/admin", "Ver admin sale de los enlaces");
+ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prioridad alta = 1");
+ok(tb.querySelector(".progreso i").style.width === "85%", "progreso según estado (revisión = 85%)");
+tb.querySelector('.t-prio [data-n="2"]').click();
+await espera();
+ok(d.querySelector('#indice [data-abrir="burano"] .t-prio [aria-pressed="true"]').textContent === "2", "cambia prioridad desde la tarjeta");
+ok(d.querySelector("#panel").hidden, "tocar la prioridad no abre el panel");
+d.querySelector('#indice [data-abrir="burano"] .t-desc').click();
 await espera();
 const P = d.querySelector("#panel");
 ok(!P.hidden && P.querySelector(".p-nombre").value === "Burano", "abre el panel de Burano");
@@ -71,13 +80,19 @@ const sel = P.querySelector('[data-campo="estado"]');
 sel.value = "publicado";
 sel.dispatchEvent(new w.Event("change", { bubbles: true }));
 await espera();
-ok(d.querySelector('#indice [data-abrir="burano"] .estado').textContent === "Publicado", "cambia estado y se ve en el índice");
+ok(d.querySelector('#indice [data-abrir="burano"] .t-estado b').textContent === "Publicado", "cambia estado y se ve en el índice");
 
 P.querySelector("details:nth-of-type(1)").open = true;
 P.querySelector('[data-accion="nuevo-acceso"]').click();
 await espera();
 ok(P.querySelectorAll(".accesos tbody tr").length === 6, "agrega fila de acceso");
 ok(P.querySelector("details").open, "el desplegable sigue abierto tras refrescar");
+
+const rango = P.querySelector('[data-campo="progreso"]');
+rango.value = "40";
+rango.dispatchEvent(new w.Event("change", { bubbles: true }));
+await espera();
+ok(d.querySelector('#indice [data-abrir="burano"] .progreso i').style.width === "40%", "progreso manual desde el panel");
 
 d.querySelector("#nuevo-proyecto input").value = "Café Tostado";
 d.querySelector("#nuevo-proyecto").dispatchEvent(new w.Event("submit", { cancelable: true }));
