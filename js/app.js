@@ -121,16 +121,21 @@ $("#form-entrada").addEventListener("submit", async (e) => {
 });
 
 async function entrarCon(email) {
+  let fallo = null;
   try {
     D = await A.cargar();
   } catch (e) {
     console.error(e);
+    fallo = e;
   }
   yo = D.miembros.find((m) => m.email.toLowerCase() === String(email).toLowerCase());
   if (!yo) {
     await A.salir();
     mostrarEntrada();
-    $("#entrada-error").textContent = "Esta cuenta no tiene acceso al hub.";
+    // Si las tablas no existen todavía, decirlo claro en vez de "sin acceso"
+    $("#entrada-error").textContent = fallo
+      ? "La base todavía no está lista: falta correr los SQL de la carpeta supabase/ (ver README)."
+      : "Esta cuenta no tiene acceso al hub.";
     return;
   }
   $("#entrada").hidden = true;
