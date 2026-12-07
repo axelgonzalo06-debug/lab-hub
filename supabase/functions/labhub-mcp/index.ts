@@ -6,7 +6,8 @@
 // - Usa la service_role que Supabase le da sola a la función (variable SUPABASE_SERVICE_ROLE_KEY).
 //   Nunca está en el repo ni en el navegador.
 // - Solo responde a quien traiga el token propio LABHUB_MCP_TOKEN (secreto de la función),
-//   en la URL (?token=...) o como "Authorization: Bearer ...".
+//   en la URL (?token=... o /labhub-mcp/TOKEN) o como "Authorization: Bearer ...".
+// - Nunca responde 401 (eso hace que claude.ai intente OAuth y falle).
 // - Lo que hace Claude queda firmado como "claude" (autor, creado_por, hecha_por).
 //
 // Protocolo: MCP por HTTP ("streamable HTTP"), sin estado, respuestas JSON.
@@ -386,18 +387,38 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   const url = new URL(req.url);
-  // Descubrimiento de OAuth: este conector no usa OAuth, se autentica con el token de la URL.
+  // Este conector NO usa OAuth. Nunca se responde 401: con un 401 claude.ai intenta registrarse por OAuth
+  // y falla con "No se pudo completar el registro en el servicio de inicio de sesión".
   if (url.pathname.includes("/.well-known/")) return json({ error: "not_found" }, 404);
 
+  // Token: ?token=..., o al final de la ruta (/labhub-mcp/TOKEN), o "Authorization: Bearer ..."
   const esperado = Deno.env.get("LABHUB_MCP_TOKEN") ?? "";
+  const ultimo = url.pathname.split("/").filter(Boolean).pop() ?? "";
   const traido =
-    url.searchParams.get("token") ??
-    (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "") ??
-    "";
-  if (esperado.length < 20 || !igual(traido, esperado)) return json({ error: "token inválido" }, 403);
+    url.searchParams.get("token") ||
+    (ultimo !== "labhub-mcp" ? ultimo : "") ||
+    (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const autorizado = esperado.length >= 20 && igual(traido, esperado);
+  const motivo = esperado.length < 20
+    ? "Falta el secreto LABHUB_MCP_TOKEN en Supabase (Edge Functions › Secrets), o tiene menos de 20 caracteres."
+    : "Token inválido: el de la URL no coincide con el secreto LABHUB_MCP_TOKEN.";
 
+  // Abrir la URL en el navegador sirve de diagnóstico
+  if (req.method === "GET" && !(req.headers.get("accept") ?? "").includes("text/event-stream")) {
+    return new Response(autorizado ? "Lab Hub: conector funcionando ✓" : `Lab Hub: ${motivo}`, {
+      status: autorizado ? 200 : 403,
+      headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
   if (req.method === "GET" || req.method === "DELETE") return new Response(null, { status: 405, headers: { ...CORS, Allow: "POST" } });
   if (req.method !== "POST") return json({ error: "método no permitido" }, 405);
+
+  if (!autorizado) {
+    // 200 con error JSON-RPC (no 401) para que Claude muestre el motivo en vez de intentar OAuth
+    let id = null;
+    try { id = (await req.json())?.id ?? null; } catch { /* nada */ }
+    return json({ jsonrpc: "2.0", id, error: { code: -32001, message: motivo } });
+  }
 
   let cuerpo: any;
   try {
