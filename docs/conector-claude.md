@@ -88,5 +88,9 @@ Primero abrí la URL del conector (con tu token) en el navegador:
 
 - **401 Invalid JWT**: falta apagar "Verify JWT" en la función (paso 3).
 - **403 token inválido**: el token de la URL no es igual al secreto `LABHUB_MCP_TOKEN` (o tiene menos de 20 caracteres).
-- **Error de la base**: revisá que `supabase/esquema.sql` esté corrido.
+- **"permission denied for table ..."**: correr en Supabase › SQL Editor:
+  ```
+  grant usage on schema public to service_role;
+  grant select, insert, update, delete on public.miembros, public.proyectos, public.tareas, public.comentarios to service_role;
+  ```
 - **Cambiar el token**: nuevo valor en Secrets y actualizar la URL del conector.
