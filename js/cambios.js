@@ -34,6 +34,17 @@ const CAMBIOS = [
       }
     },
   },
+  {
+    id: "2026-12-07-supia-datos",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "supia");
+      if (!p) return;
+      const cambios = {};
+      if (!p.resumen) cambios.resumen = "Sitio de la Sociedad Uruguaya de Psiquiatría de la Infancia y de la Adolescencia.";
+      if (!p.cliente) cambios.cliente = "SUPIA";
+      if (Object.keys(cambios).length) await A.actualizar("proyectos", "supia", cambios);
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
