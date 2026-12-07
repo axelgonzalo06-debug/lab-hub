@@ -1,0 +1,53 @@
+// Cambios de datos que se aplican solos al entrar, en la base real o en la demo.
+// Así no hace falta tocar Supabase a mano para sumar, renombrar o sacar proyectos.
+//
+// Reglas para agregar uno:
+//  - id nuevo y único (fecha + qué hace), al final de la lista.
+//  - Que sea idempotente: si ya está hecho, no hace nada (lo pueden correr los dos a la vez).
+//  - Cada navegador recuerda cuáles ya corrió, para no repetir trabajo.
+
+const CAMBIOS = [
+  {
+    id: "2026-12-07-proyectos",
+    async aplicar(A, D) {
+      const hay = (id) => D.proyectos.some((p) => p.id === id);
+
+      // 1) Sacar "Web de Lea"
+      if (hay("lea")) await A.borrar("proyectos", "lea");
+
+      // 2) "M Lab" pasa a ser "Marina Goyen" (con sus tareas y comentarios)
+      const mlab = D.proyectos.find((p) => p.id === "m-lab");
+      if (mlab && !hay("marina-goyen")) {
+        const { id, creado, actualizado, ...resto } = mlab;
+        await A.crear("proyectos", { ...resto, id: "marina-goyen", nombre: "Marina Goyen", cliente: "Marina Goyen" });
+        for (const t of D.tareas.filter((t) => t.proyecto_id === "m-lab")) await A.actualizar("tareas", t.id, { proyecto_id: "marina-goyen" });
+        for (const c of D.comentarios.filter((c) => c.proyecto_id === "m-lab")) await A.actualizar("comentarios", c.id, { proyecto_id: "marina-goyen" });
+      }
+      if (mlab) await A.borrar("proyectos", "m-lab");
+
+      // 3) Sumar "Supia"
+      if (!D.proyectos.some((p) => p.id === "supia" || /supia/i.test(p.nombre))) {
+        await A.crear("proyectos", {
+          id: "supia", nombre: "Supia", cliente: "", resumen: "", estado: "por-definir", prioridad: "media",
+          responsables: [], proximo_paso: "Cargar de qué se trata y la web.", enlaces: [], accesos: [], ficha: {}, notas: "",
+        });
+      }
+    },
+  },
+];
+
+const CLAVE = "labhub.cambios";
+
+// Devuelve true si aplicó algo (para recargar los datos)
+export async function aplicarCambios(A, D) {
+  const hechos = new Set(JSON.parse(localStorage.getItem(CLAVE) || "[]"));
+  let algo = false;
+  for (const c of CAMBIOS) {
+    if (hechos.has(c.id)) continue;
+    await c.aplicar(A, D);
+    hechos.add(c.id);
+    localStorage.setItem(CLAVE, JSON.stringify([...hechos]));
+    algo = true;
+  }
+  return algo;
+}

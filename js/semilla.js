@@ -58,8 +58,8 @@ export const proyectos = [
     notas: "Por ahora nada pago: la entrega es la muestra gratuita.",
   },
   { id: "noelia", nombre: "Noelia", cliente: "Noe", resumen: "", estado: "por-definir", prioridad: "alta", responsables: ["axel"], proximo_paso: "Cargar de qué se trata.", enlaces: [], accesos: [], ficha: { ...vacia }, notas: "" },
-  { id: "m-lab", nombre: "M Lab", cliente: "Mari / Mariana", resumen: "", estado: "por-definir", prioridad: "media", responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: { ...vacia }, notas: "" },
-  { id: "lea", nombre: "Web de Lea", cliente: "Lea", resumen: "", estado: "por-definir", prioridad: "media", responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: { ...vacia }, notas: "" },
+  { id: "marina-goyen", nombre: "Marina Goyen", cliente: "Marina Goyen", resumen: "", estado: "por-definir", prioridad: "media", responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: { ...vacia }, notas: "" },
+  { id: "supia", nombre: "Supia", cliente: "", resumen: "", estado: "por-definir", prioridad: "media", responsables: [], proximo_paso: "Cargar de qué se trata y la web.", enlaces: [], accesos: [], ficha: { ...vacia }, notas: "" },
   { id: "elena", nombre: "Elena", cliente: "Elena", resumen: "", estado: "proxima", prioridad: "baja", responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: { ...vacia }, notas: "" },
   { id: "hosthub", nombre: "HostHub", cliente: "HOSTUP", resumen: "", estado: "proxima", prioridad: "baja", responsables: [], proximo_paso: "", enlaces: [{ nombre: "hostup.uy", url: "https://hostup.uy" }], accesos: [], ficha: { ...vacia }, notas: "" },
 ];

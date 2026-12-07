@@ -4,7 +4,7 @@ Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comenta
 
 - **Hoy**: tus pendientes por prioridad, alta rápida (`Llamar a Lea #lea !alta @diego`) y el *movimiento*
   de los dos (comentarios, tareas nuevas y completadas).
-- **Proyectos**: índice con estado, prioridad, próximo paso y última actividad. Cada proyecto abre un panel
+- **Proyectos**: tarjetas con foto automática (captura de la web + logo), estado, progreso automático (según tareas) y botones Visitar web / Ver admin. Cada proyecto abre un panel
   editable con enlaces, tareas, comentarios, accesos (sin contraseñas) y ficha técnica (cobro, entrega, hosting…).
 - **Próximas**: lo que todavía no arrancó.
 
@@ -36,6 +36,8 @@ sin contraseña y los datos quedan en ese navegador. Abrilo en dos pestañas par
 | `index.html`, `estilos.css` | Pantallas y diseño. Los colores están en variables al principio de `estilos.css`. |
 | `js/app.js` | La interfaz. |
 | `js/almacen.js` | Datos: Supabase (vivo) o este navegador (demo), con la misma interfaz. |
+| `js/cambios.js` | Cambios de datos (sumar, renombrar o sacar proyectos) que se aplican solos en la base al entrar. |
+| `sw.js` | Evita la caché: siempre se carga la última versión del sitio. |
 | `js/semilla.js` | Proyectos y tareas iniciales (demo y `datos-iniciales.sql`). |
 | `supabase/` | Esquema, permisos y datos iniciales. `npm run semilla` regenera los datos desde `js/semilla.js`. |
 | `pruebas/humo.mjs` | Recorre el hub en modo demo. `npm install && npm test`. |

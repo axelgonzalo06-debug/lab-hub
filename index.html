@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta name="theme-color" content="#333333">
   <title>LAB HUB</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,6 +101,10 @@
   </div>
 
   <noscript>Para ver el hub hace falta tener JavaScript activado.</noscript>
+  <script>
+    // Sin caché: el service worker pide siempre la versión nueva al servidor
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

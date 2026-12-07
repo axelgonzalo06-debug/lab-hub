@@ -1,5 +1,6 @@
 // LAB HUB · interfaz
 import { crearAlmacen } from "./almacen.js";
+import { aplicarCambios } from "./cambios.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -137,6 +138,13 @@ async function entrarCon(email) {
       ? `La base todavía no está lista (${fallo.message}). Revisá que se hayan corrido los SQL de supabase/ (ver README).`
       : "Esta cuenta no tiene acceso al hub.";
     return;
+  }
+  // Cambios de datos pendientes (se aplican una vez, en la base real o en la demo)
+  try {
+    if (await aplicarCambios(A, D)) D = await A.cargar();
+  } catch (e) {
+    console.error(e);
+    avisar("No se pudieron aplicar algunos cambios de datos: " + e.message);
   }
   $("#entrada").hidden = true;
   $("#app").hidden = false;
@@ -298,8 +306,29 @@ $("#rapida").addEventListener("submit", (e) => {
 
 // ---------------------------------------------------------------- tarjetas de proyectos
 // Progreso por defecto según el estado, si no se cargó a mano
+// Progreso automático: según las tareas del proyecto; sin tareas, según el estado.
 const PROGRESO = { proxima: 0, "por-definir": 5, "en-curso": 50, pausado: 40, revision: 85, publicado: 100 };
-const progresoDe = (p) => (Number.isFinite(p.progreso) && p.progreso !== null ? p.progreso : PROGRESO[p.estado] ?? 0);
+function avanceDe(p) {
+  const ts = D.tareas.filter((t) => t.proyecto_id === p.id);
+  const hechas = ts.filter((t) => t.hecha).length;
+  if (p.estado === "publicado") return { pct: 100, ts: ts.length, hechas };
+  if (!ts.length) return { pct: PROGRESO[p.estado] ?? 0, ts: 0, hechas };
+  // Con todo hecho pero sin publicar, queda en 95%: falta cerrar
+  return { pct: Math.min(95, Math.round((hechas / ts.length) * 100)), ts: ts.length, hechas };
+}
+const progresoDe = (p) => avanceDe(p).pct;
+
+// Fotos automáticas: captura del sitio (servicio público mShots) y logo (favicon del dominio)
+const hostDe = (url) => { try { return new URL(url).hostname; } catch (_) { return ""; } };
+function portadaDe(p) {
+  if (p.portada) return p.portada;
+  const web = webDe(p);
+  return web ? `https://s.wordpress.com/mshots/v1/${encodeURIComponent(web)}?w=800&h=500` : "";
+}
+function logoDe(p) {
+  const h = hostDe(webDe(p));
+  return h ? `https://www.google.com/s2/favicons?domain=${h}&sz=64` : "";
+}
 const NUM_PRIO = { alta: 1, media: 2, baja: 3 };
 
 // "Visitar web" y "Ver admin": campos propios, o se deducen de los enlaces
@@ -314,8 +343,10 @@ function tarjetaHTML(p) {
   const prog = Math.max(0, Math.min(100, progresoDe(p)));
   const web = webDe(p);
   const admin = adminDe(p);
-  const portada = p.portada
-    ? `style="background-image:linear-gradient(180deg,rgb(0 0 0 / .05) 30%,rgb(0 0 0 / .7)),url('${esc(p.portada)}')"`
+  const foto = portadaDe(p);
+  const logo = logoDe(p);
+  const portada = foto
+    ? `style="background-image:linear-gradient(180deg,rgb(0 0 0 / .1) 25%,rgb(0 0 0 / .78)),url('${esc(foto)}')"`
     : "";
   return `
   <li class="tarjeta" data-abrir="${p.id}" tabindex="0">
@@ -323,7 +354,8 @@ function tarjetaHTML(p) {
       <span>Prioridad</span>
       ${[1, 2, 3].map((n) => `<button data-accion="prio" data-id="${p.id}" data-n="${n}" aria-pressed="${NUM_PRIO[p.prioridad] === n}" title="Prioridad ${n}">${n}</button>`).join("")}
     </div>
-    <div class="portada ${p.portada ? "con-foto" : "sin-foto"}" ${portada}>
+    <div class="portada ${foto ? "con-foto" : "sin-foto"}" ${portada}>
+      ${logo ? `<img class="logo" src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       <h3>${esc(p.nombre)}${p.cliente ? `<em>${esc(p.cliente)}</em>` : ""}</h3>
     </div>
     <div class="t-cuerpo">
@@ -393,41 +425,30 @@ function pintarPanel(completo) {
     const abiertos = completo ? [] : $$("details", P).map((d) => d.open);
     const borrador = completo ? "" : $("#p-comentar textarea", P)?.value || "";
     const scroll = P.scrollTop;
+    const av = avanceDe(p);
+    const foto = portadaDe(p);
     P.innerHTML = `
     <div class="p-cab">
-      <div>
+      <div class="p-foto ${foto ? "" : "sin-foto"}" ${foto ? `style="background-image:url('${esc(foto)}')"` : ""}></div>
+      <div class="p-titulo">
         <input class="p-nombre" data-campo="nombre" value="${esc(p.nombre)}" aria-label="Nombre">
-        <input class="p-cliente" data-campo="cliente" value="${esc(p.cliente)}" placeholder="Cliente" aria-label="Cliente">
+        <select class="p-estado" data-campo="estado" aria-label="Estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === p.estado ? "selected" : ""}>${v}</option>`).join("")}</select>
       </div>
       <button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button>
     </div>
 
-    <div class="p-controles">
-      <label>Estado<select data-campo="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === p.estado ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-      <label>Prioridad<select data-campo="prioridad">${PRIOS.map((k) => `<option ${k === p.prioridad ? "selected" : ""}>${k}</option>`).join("")}</select></label>
-      <div class="p-resp"><span>Responsables</span>${D.miembros
-        .map((m) => `<button data-accion="resp" data-m="${m.id}" aria-pressed="${(p.responsables || []).includes(m.id)}">${esc(m.nombre)}</button>`)
-        .join("")}</div>
+    <div class="p-avance" title="Se calcula solo con las tareas">
+      <div class="progreso"><i style="width:${av.pct}%"></i></div>
+      <span>${av.pct}%${av.ts ? ` · ${av.hechas} de ${av.ts} tareas` : ""}</span>
     </div>
 
     <label class="p-paso"><span class="rotulo">Próximo paso</span>
       <textarea data-campo="proximo_paso" rows="2" placeholder="¿Qué es lo siguiente?">${esc(p.proximo_paso)}</textarea></label>
-    <label class="p-bloque"><span class="rotulo">De qué se trata</span>
-      <textarea data-campo="resumen" rows="2" placeholder="Resumen corto">${esc(p.resumen)}</textarea></label>
-
-    <div class="p-bloque p-tarjeta">
-      <label>Web<input data-campo="web" type="url" value="${esc(p.web || "")}" placeholder="${esc(webDe({ ...p, web: "" }) || "https://…")}"></label>
-      <label>Admin<input data-campo="admin" type="url" value="${esc(p.admin || "")}" placeholder="${esc(adminDe({ ...p, admin: "" }) || "https://…/admin")}"></label>
-      <label>Imagen de portada (URL)<input data-campo="portada" type="url" value="${esc(p.portada || "")}" placeholder="https://…/portada.jpg"></label>
-      <label>Progreso <output>${progresoDe(p)}%</output><input data-campo="progreso" type="range" min="0" max="100" step="5" value="${progresoDe(p)}"></label>
-    </div>
-
-    <section class="p-bloque"><h3 class="rotulo">Enlaces</h3><div id="p-enlaces"></div></section>
 
     <section class="p-bloque"><h3 class="rotulo">Tareas</h3>
       <ul id="p-tareas" class="tareas"></ul>
       <form id="p-nueva-tarea" class="rapida chica" autocomplete="off">
-        <input placeholder="Nueva tarea para ${esc(p.nombre)}…  !alta  @diego" aria-label="Nueva tarea"><button>+</button>
+        <input placeholder="Nueva tarea…  !alta  @diego" aria-label="Nueva tarea"><button>+</button>
       </form>
     </section>
 
@@ -439,14 +460,19 @@ function pintarPanel(completo) {
       </form>
     </section>
 
-    <details class="p-bloque"><summary class="rotulo">Accesos</summary>
-      <p class="suave chico">Sin contraseñas: anotá el usuario y dónde está guardada la clave.</p>
-      <div id="p-accesos"></div>
-    </details>
-
-    <details class="p-bloque"><summary class="rotulo">Ficha técnica</summary>
+    <details class="p-bloque"><summary class="rotulo">Más datos</summary>
+      <div class="p-mas">
+        <label>Descripción<textarea data-campo="resumen" rows="2">${esc(p.resumen)}</textarea></label>
+        <label>Cliente<input data-campo="cliente" value="${esc(p.cliente)}"></label>
+        <label>Web<input data-campo="web" type="url" value="${esc(p.web || "")}" placeholder="${esc(webDe({ ...p, web: "" }) || "https://…")}"></label>
+        <label>Admin<input data-campo="admin" type="url" value="${esc(p.admin || "")}" placeholder="${esc(adminDe({ ...p, admin: "" }) || "https://…/admin")}"></label>
+        <label>Foto propia (opcional)<input data-campo="portada" type="url" value="${esc(p.portada || "")}" placeholder="Si no, se usa una captura de la web"></label>
+      </div>
+      <h4 class="rotulo">Otros enlaces</h4><div id="p-enlaces"></div>
+      <h4 class="rotulo">Accesos <span class="suave chico">(sin contraseñas: usuario y dónde está la clave)</span></h4><div id="p-accesos"></div>
+      <h4 class="rotulo">Ficha técnica</h4>
       <div class="ficha">${FICHA.map(([k, n]) => `<label>${n}<input data-ficha="${k}" value="${esc(p.ficha?.[k] || "")}"></label>`).join("")}</div>
-      <label>Notas<textarea data-campo="notas" rows="2">${esc(p.notas)}</textarea></label>
+      <label class="p-notas">Notas<textarea data-campo="notas" rows="2">${esc(p.notas)}</textarea></label>
     </details>
 
     <p class="p-pie suave chico">Actualizado ${hace(p.actualizado)}</p>`;
@@ -497,7 +523,6 @@ function pintarPanelListas(p) {
 $("#panel").addEventListener("change", (e) => {
   const p = proyecto(abierto);
   const el = e.target;
-  if (el.dataset.campo === "progreso") return seguro(() => A.actualizar("proyectos", p.id, { progreso: +el.value }));
   if (el.dataset.campo) {
     const v = el.value.trim();
     if (el.dataset.campo === "nombre" && !v) return (el.value = p.nombre);
@@ -510,10 +535,6 @@ $("#panel").addEventListener("change", (e) => {
     accesos[i][el.dataset.acceso] = el.value.trim();
     return seguro(() => A.actualizar("proyectos", p.id, { accesos }));
   }
-});
-
-$("#panel").addEventListener("input", (e) => {
-  if (e.target.dataset.campo === "progreso") e.target.previousElementSibling.textContent = e.target.value + "%";
 });
 
 $("#panel").addEventListener("submit", (e) => {

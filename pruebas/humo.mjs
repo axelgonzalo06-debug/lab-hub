@@ -10,15 +10,26 @@ const sinModulos = (s) =>
 
 // semilla se usa como "semilla.x" en almacen.js
 const codigo = `
-${sinModulos(leer("js/config.js"))}
+const SUPABASE_URL = "", SUPABASE_ANON_KEY = ""; // la prueba siempre corre en modo demo
 const semilla = (() => { ${sinModulos(leer("js/semilla.js"))}; return { miembros, proyectos, tareas }; })();
 ${sinModulos(leer("js/almacen.js"))}
+${sinModulos(leer("js/cambios.js"))}
 ${sinModulos(leer("js/app.js"))}
 `;
 
 const html = leer("index.html").replace(/<script type="module".*<\/script>/, "").replace(/<link[^>]*>/g, "");
 const dom = new JSDOM(html, { runScripts: "outside-only", url: "https://x.test/", pretendToBeVisual: true });
 const w = dom.window;
+{
+  const vieja = (id, nombre) => ({ id, nombre, cliente: "", resumen: "", estado: "por-definir", prioridad: "media", responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: {}, notas: "" });
+  const { proyectos, miembros, tareas } = await import(raiz + "js/semilla.js");
+  const ps = proyectos.filter((p) => !["supia", "marina-goyen"].includes(p.id)).concat([vieja("m-lab", "M Lab"), vieja("lea", "Web de Lea")]);
+  w.localStorage.setItem("labhub.demo.v2", JSON.stringify({
+    miembros, proyectos: ps,
+    tareas: tareas.map((t, i) => ({ ...t, id: "t" + i, hecha: false, creado: new Date().toISOString() })).concat([{ id: "tm", texto: "Tarea de M Lab", proyecto_id: "m-lab", para: "axel", prioridad: "baja", hecha: false, creado: new Date().toISOString() }]),
+    comentarios: [{ id: "c1", proyecto_id: "burano", autor: "diego", texto: "hola", creado: new Date().toISOString() }, { id: "c2", proyecto_id: "burano", autor: "axel", texto: "chau", creado: new Date().toISOString() }],
+  }));
+}
 w.structuredClone = structuredClone;
 w.crypto.randomUUID ||= () => Math.random().toString(36).slice(2);
 const errores = [];
@@ -35,7 +46,13 @@ ok(!d.querySelector("#entrada").hidden, "muestra la entrada");
 d.querySelector('[data-email="axel@demo"]').click();
 await espera();
 ok(!d.querySelector("#app").hidden, "entra como Axel");
-ok(d.querySelectorAll("#hoy-tareas .tarea").length === 3, "3 tareas mías+compartidas: " + d.querySelectorAll("#hoy-tareas .tarea").length);
+{
+  const datos = JSON.parse(w.localStorage.getItem("labhub.demo.v2"));
+  const ids = datos.proyectos.map((p) => p.id);
+  ok(!ids.includes("lea") && !ids.includes("m-lab") && ids.includes("marina-goyen") && ids.includes("supia"), "cambios automáticos: sin Lea, Marina Goyen, Supia");
+  ok(datos.tareas.find((t) => t.id === "tm").proyecto_id === "marina-goyen", "las tareas de M Lab pasan a Marina Goyen");
+}
+ok(d.querySelectorAll("#hoy-tareas .tarea").length === 4, "4 tareas mías+compartidas: " + d.querySelectorAll("#hoy-tareas .tarea").length);
 
 d.querySelector("#rapida-texto").value = "Llamar a Lea #lea !alta @diego";
 d.querySelector("#rapida").dispatchEvent(new w.Event("submit", { cancelable: true }));
@@ -60,7 +77,9 @@ const tb = d.querySelector('#indice [data-abrir="burano"]');
 ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-web.vercel.app", "Visitar web sale de los enlaces");
 ok(tb.querySelector(".boton.contorno").getAttribute("href") === "https://burano-web.vercel.app/admin", "Ver admin sale de los enlaces");
 ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prioridad alta = 1");
-ok(tb.querySelector(".progreso i").style.width === "85%", "progreso según estado (revisión = 85%)");
+ok(tb.querySelector(".progreso i").style.width === "0%", "progreso automático: 0 de 1 tareas");
+ok(tb.querySelector(".portada").style.backgroundImage.includes("mshots"), "portada automática con captura de la web");
+ok(tb.querySelector(".portada .logo").src.includes("burano-web.vercel.app"), "logo automático");
 tb.querySelector('.t-prio [data-n="2"]').click();
 await espera();
 ok(d.querySelector('#indice [data-abrir="burano"] .t-prio [aria-pressed="true"]').textContent === "2", "cambia prioridad desde la tarjeta");
@@ -88,11 +107,14 @@ await espera();
 ok(P.querySelectorAll(".accesos tbody tr").length === 6, "agrega fila de acceso");
 ok(P.querySelector("details").open, "el desplegable sigue abierto tras refrescar");
 
-const rango = P.querySelector('[data-campo="progreso"]');
-rango.value = "40";
-rango.dispatchEvent(new w.Event("change", { bubbles: true }));
+const sel2 = P.querySelector('[data-campo="estado"]');
+sel2.value = "revision";
+sel2.dispatchEvent(new w.Event("change", { bubbles: true }));
 await espera();
-ok(d.querySelector('#indice [data-abrir="burano"] .progreso i').style.width === "40%", "progreso manual desde el panel");
+P.querySelector('#p-tareas [data-accion="alternar"]').click();
+await espera();
+ok(d.querySelector('#indice [data-abrir="burano"] .progreso i').style.width === "95%", "con todas las tareas hechas queda en 95% hasta publicar");
+ok(P.querySelector(".p-avance span").textContent.includes("1 de 1"), "el panel muestra el avance de tareas");
 
 d.querySelector("#nuevo-proyecto input").value = "Café Tostado";
 d.querySelector("#nuevo-proyecto").dispatchEvent(new w.Event("submit", { cancelable: true }));
