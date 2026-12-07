@@ -39,6 +39,7 @@ sin contraseña y los datos quedan en ese navegador. Abrilo en dos pestañas par
 | `js/cambios.js` | Cambios de datos (sumar, renombrar o sacar proyectos) que se aplican solos en la base al entrar. |
 | `sw.js` | Evita la caché: siempre se carga la última versión del sitio. |
 | `js/semilla.js` | Proyectos y tareas iniciales (demo y `datos-iniciales.sql`). |
+| `supabase/functions/labhub-mcp/` | Conector MCP para que Claude actualice el hub solo. Ver [docs/conector-claude.md](docs/conector-claude.md). |
 | `supabase/` | Esquema, permisos y datos iniciales. `npm run semilla` regenera los datos desde `js/semilla.js`. |
 | `pruebas/humo.mjs` | Recorre el hub en modo demo. `npm install && npm test`. |
 
