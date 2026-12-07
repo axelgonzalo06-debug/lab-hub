@@ -318,16 +318,71 @@ function avanceDe(p) {
 }
 const progresoDe = (p) => avanceDe(p).pct;
 
-// Fotos automáticas: captura del sitio (servicio público mShots) y logo (favicon del dominio)
-const hostDe = (url) => { try { return new URL(url).hostname; } catch (_) { return ""; } };
+// ---------------------------------------------------------------- fotos y logos
+// Orden: foto propia del proyecto > imagen guardada en el repo > captura automática de la web
+// (solo si llegó la captura real, nunca el cartel de "Generating preview") > portada grafito.
+const RECURSOS = {
+  burano: { portada: "img/proyectos/burano-portada.jpg", logo: "img/proyectos/burano-logo.png" },
+};
+const hostDe = (url) => { try { return new URL(url).origin; } catch (_) { return ""; } };
+
+const imagenes = new Map(); // clave -> { estado: "cargando" | "ok" | "no", url }
+let repintar;
+function cargarImagen(url) {
+  return new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => ok(null);
+    im.src = url;
+  });
+}
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Devuelve la url si ya se comprobó que sirve; si no, la comprueba en segundo plano y repinta al terminar
+function comprobada(clave, buscar) {
+  const r = imagenes.get(clave);
+  if (r) return r.estado === "ok" ? r.url : "";
+  imagenes.set(clave, { estado: "cargando" });
+  buscar().then((url) => {
+    imagenes.set(clave, url ? { estado: "ok", url } : { estado: "no" });
+    if (!url) return;
+    clearTimeout(repintar);
+    repintar = setTimeout(() => {
+      pintarIndice();
+      if (abierto) pintarPanel(false);
+    }, 100);
+  });
+  return "";
+}
+
+// mShots primero devuelve un cartel chico de "generando"; la captura real mide 800×500
+async function buscarCaptura(web) {
+  const base = `https://s.wordpress.com/mshots/v1/${encodeURIComponent(web)}?w=800&h=500`;
+  for (let i = 0; i < 6; i++) {
+    const im = await cargarImagen(i ? `${base}&r=${i}` : base);
+    if (im && im.naturalWidth >= 700) return im.src;
+    await espera(5000);
+  }
+  return "";
+}
+async function buscarLogo(origen) {
+  for (const f of ["apple-touch-icon.png", "apple-icon.png", "icon.png", "favicon.ico"]) {
+    const im = await cargarImagen(`${origen}/${f}`);
+    if (im && im.naturalWidth >= 16) return im.src;
+  }
+  return "";
+}
+
 function portadaDe(p) {
   if (p.portada) return p.portada;
+  if (RECURSOS[p.id]?.portada) return RECURSOS[p.id].portada;
   const web = webDe(p);
-  return web ? `https://s.wordpress.com/mshots/v1/${encodeURIComponent(web)}?w=800&h=500` : "";
+  return web ? comprobada("captura:" + web, () => buscarCaptura(web)) : "";
 }
 function logoDe(p) {
-  const h = hostDe(webDe(p));
-  return h ? `https://www.google.com/s2/favicons?domain=${h}&sz=64` : "";
+  if (RECURSOS[p.id]?.logo) return RECURSOS[p.id].logo;
+  const origen = hostDe(webDe(p));
+  return origen ? comprobada("logo:" + origen, () => buscarLogo(origen)) : "";
 }
 const NUM_PRIO = { alta: 1, media: 2, baja: 3 };
 

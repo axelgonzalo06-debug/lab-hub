@@ -78,8 +78,9 @@ ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-we
 ok(tb.querySelector(".boton.contorno").getAttribute("href") === "https://burano-web.vercel.app/admin", "Ver admin sale de los enlaces");
 ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prioridad alta = 1");
 ok(tb.querySelector(".progreso i").style.width === "0%", "progreso automático: 0 de 1 tareas");
-ok(tb.querySelector(".portada").style.backgroundImage.includes("mshots"), "portada automática con captura de la web");
-ok(tb.querySelector(".portada .logo").src.includes("burano-web.vercel.app"), "logo automático");
+ok(tb.querySelector(".portada").style.backgroundImage.includes("burano-portada.jpg"), "portada guardada en el repo");
+ok(tb.querySelector(".portada .logo").src.includes("burano-logo.png"), "logo guardado en el repo");
+ok(!d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage, "sin captura comprobada queda la portada grafito");
 tb.querySelector('.t-prio [data-n="2"]').click();
 await espera();
 ok(d.querySelector('#indice [data-abrir="burano"] .t-prio [aria-pressed="true"]').textContent === "2", "cambia prioridad desde la tarjeta");
