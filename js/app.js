@@ -324,6 +324,13 @@ const progresoDe = (p) => avanceDe(p).pct;
 // (solo si llegó la captura real, nunca el cartel de "Generating preview") > portada grafito.
 const RECURSOS = {
   burano: { portada: "img/proyectos/burano-portada.jpg", logo: "img/proyectos/burano-logo.png" },
+  // Portadas propias (sin texto, el nombre lo pone la tarjeta) para los que no tienen web con imagen
+  radar: { portada: "img/proyectos/radar-portada.svg" },
+  noelia: { portada: "img/proyectos/noelia-portada.svg" },
+  "marina-goyen": { portada: "img/proyectos/marina-goyen-portada.svg" },
+  supia: { portada: "img/proyectos/supia-portada.svg" },
+  elena: { portada: "img/proyectos/elena-portada.svg" },
+  hosthub: { portada: "img/proyectos/hosthub-portada.svg", logo: "https://hostup.uy/marca/hostup-isotipo.svg" },
 };
 const hostDe = (url) => { try { return new URL(url).origin; } catch (_) { return ""; } };
 

@@ -80,7 +80,8 @@ ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prior
 ok(tb.querySelector(".progreso i").style.width === "0%", "progreso automático: 0 de 1 tareas");
 ok(tb.querySelector(".portada").style.backgroundImage.includes("burano-portada.jpg"), "portada guardada en el repo");
 ok(tb.querySelector(".portada .logo").src.includes("burano-logo.png"), "logo guardado en el repo");
-ok(!d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage, "sin captura comprobada queda la portada grafito");
+ok(d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage.includes("radar-portada.svg"), "Radar con portada propia");
+ok([...d.querySelectorAll("#indice .portada, #indice-proximas .portada")].every((x) => x.style.backgroundImage), "todos los proyectos tienen imagen");
 tb.querySelector('.t-prio [data-n="2"]').click();
 await espera();
 ok(d.querySelector('#indice [data-abrir="burano"] .t-prio [aria-pressed="true"]').textContent === "2", "cambia prioridad desde la tarjeta");
