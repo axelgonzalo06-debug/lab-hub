@@ -33,8 +33,9 @@ let abierto = null; // id de proyecto en el panel
 
 // ---------------------------------------------------------------- utilidades
 const miembro = (id) => D.miembros.find((m) => m.id === id);
-const nombreDe = (id) => (id === "ambos" ? "Ambos" : miembro(id)?.nombre || id || "—");
-const inicial = (id) => (id === "ambos" ? "∞" : (miembro(id)?.nombre || "?")[0].toUpperCase());
+// "claude" = cambios hechos por Claude a través del conector (supabase/functions/labhub-mcp)
+const nombreDe = (id) => (id === "ambos" ? "Ambos" : id === "claude" ? "Claude" : miembro(id)?.nombre || id || "—");
+const inicial = (id) => (id === "ambos" ? "∞" : id === "claude" ? "✦" : (miembro(id)?.nombre || "?")[0].toUpperCase());
 const proyecto = (id) => D.proyectos.find((p) => p.id === id);
 const otro = () => D.miembros.find((m) => m.id !== yo?.id);
 

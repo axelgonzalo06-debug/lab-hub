@@ -1,0 +1,4 @@
+# Solo para el CLI de Supabase (opcional). Claude no manda un JWT de Supabase:
+# la función se protege con su propio token (LABHUB_MCP_TOKEN).
+[functions.labhub-mcp]
+verify_jwt = false
