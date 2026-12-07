@@ -382,7 +382,11 @@ async function buscarLogo(origen) {
 }
 
 function portadaDe(p) {
-  if (p.portada) return p.portada;
+  // Una foto propia solo se usa si carga de verdad; si no, sigue con la del repo
+  if (p.portada) {
+    const propia = comprobada("foto:" + p.portada, async () => ((await cargarImagen(p.portada))?.naturalWidth ? p.portada : ""));
+    if (propia) return propia;
+  }
   if (RECURSOS[p.id]?.portada) return RECURSOS[p.id].portada;
   const web = webDe(p);
   return web ? comprobada("captura:" + web, () => buscarCaptura(web)) : "";
