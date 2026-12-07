@@ -304,7 +304,11 @@ const herramientas: Record<string, { def: any; correr: (a: any) => Promise<strin
           estado: { type: "string", enum: ESTADOS, description: "Por defecto por-definir." },
           prioridad: { type: "string", enum: PRIOS },
           proximo_paso: { type: "string" },
-          web: { type: "string" },
+          web: { type: "string", description: "URL pública del sitio. Sin banner propio, el hub muestra una captura de esta web y su ícono." },
+          admin: { type: "string", description: "URL del administrador." },
+          portada: { type: "string", description: "URL de una imagen para el banner (opcional)." },
+          logo: { type: "string", description: "URL de una imagen para el logo (opcional)." },
+          responsables: { type: "array", items: { type: "string" }, description: "Ids de miembro: axel, diego." },
         },
       },
       annotations: { title: "Crear proyecto", readOnlyHint: false, destructiveHint: false },
@@ -318,12 +322,43 @@ const herramientas: Record<string, { def: any; correr: (a: any) => Promise<strin
       if (a.estado && !ESTADOS.includes(a.estado)) throw new ErrorUsuario(`Estado inválido. Opciones: ${ESTADOS.join(", ")}`);
       const fila = {
         id, nombre, cliente: a.cliente ?? "", resumen: a.resumen ?? "", estado: a.estado ?? "por-definir",
-        prioridad: prio(a.prioridad), responsables: [], proximo_paso: a.proximo_paso ?? "", web: a.web ?? "",
-        enlaces: [], accesos: [], ficha: {}, notas: "",
+        prioridad: prio(a.prioridad), proximo_paso: a.proximo_paso ?? "", web: a.web ?? "", admin: a.admin ?? "",
+        portada: a.portada ?? "", logo: a.logo ?? "", enlaces: [], accesos: [], ficha: {}, notas: "",
+        responsables: await Promise.all((Array.isArray(a.responsables) ? a.responsables : []).map(resolverPara)).then((r) => r.filter((x) => x !== "ambos")),
       };
       const { error } = await db.from("proyectos").insert(fila);
       if (error) throw error;
       return `Proyecto creado: ${nombre} (id ${id}).`;
+    },
+  },
+
+  hub_eliminar_proyecto: {
+    def: {
+      description:
+        "Elimina un proyecto del Lab Hub con sus comentarios e imágenes; sus tareas quedan sin proyecto. No se puede deshacer: usalo SOLO si el usuario lo pidió explícitamente, y pasá confirmar: true.",
+      inputSchema: {
+        type: "object",
+        required: ["proyecto", "confirmar"],
+        properties: {
+          proyecto: { type: "string", description: "Id o nombre exacto del proyecto." },
+          confirmar: { type: "boolean", description: "Tiene que ser true." },
+        },
+      },
+      annotations: { title: "Eliminar proyecto", readOnlyHint: false, destructiveHint: true },
+    },
+    async correr(a) {
+      if (a.confirmar !== true) throw new ErrorUsuario("Para eliminar pasá confirmar: true (solo si el usuario lo pidió).");
+      const q = normal(a.proyecto);
+      const p = (await proyectos()).find((p) => p.id === q || normal(p.nombre) === q);
+      if (!p) throw new ErrorUsuario(`Para eliminar hace falta el id o el nombre exacto. "${a.proyecto}" no coincide con ninguno; mirá hub_resumen.`);
+      const { error } = await db.from("proyectos").delete().eq("id", p.id);
+      if (error) throw error;
+      // Imágenes subidas (espacio "proyectos", carpeta = id del proyecto); si falla no importa
+      try {
+        const { data } = await db.storage.from("proyectos").list(p.id);
+        if (data?.length) await db.storage.from("proyectos").remove(data.map((f) => `${p.id}/${f.name}`));
+      } catch { /* sin imágenes */ }
+      return `Proyecto eliminado: ${p.nombre} (id ${p.id}).`;
     },
   },
 };
@@ -334,7 +369,7 @@ const INSTRUCCIONES =
   "Mientras trabajes en uno de sus proyectos, mantenelo al día sin que te lo pidan: al empezar mirá hub_resumen; " +
   "cuando surja algo pendiente creá una tarea; cuando termines algo cerrá su tarea; al terminar un bloque de trabajo " +
   "dejá un comentario breve con lo hecho (y links); si cambia la etapa o el próximo paso, actualizá el proyecto. " +
-  "Nunca guardes contraseñas ni claves en el hub. Escribí en español rioplatense, corto.";
+  "Solo eliminá un proyecto si el usuario lo pide explícitamente. Nunca guardes contraseñas ni claves en el hub. Escribí en español rioplatense, corto.";
 
 async function atender(msg: any) {
   const { id, method, params } = msg ?? {};
@@ -347,7 +382,7 @@ async function atender(msg: any) {
       return ok({
         protocolVersion: VERSIONES.includes(pedida) ? pedida : VERSIONES[1],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "lab-hub", title: "Lab Hub", version: "1.0.0" },
+        serverInfo: { name: "lab-hub", title: "Lab Hub", version: "1.1.0" },
         instructions: INSTRUCCIONES,
       });
     }
