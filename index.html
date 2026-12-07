@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#333333">
+  <title>LAB HUB</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#principal">Ir al contenido</a>
+
+  <header class="cabecera">
+    <div class="marca">
+      <span class="marca-iso" aria-hidden="true">L</span>
+      <h1>LAB <em>HUB</em></h1>
+    </div>
+    <nav class="pestanas" role="tablist">
+      <button role="tab" data-vista="hoy" aria-selected="true">Hoy</button>
+      <button role="tab" data-vista="proyectos">Proyectos</button>
+      <button role="tab" data-vista="proximas">Próximas</button>
+    </nav>
+    <label class="quien">
+      <span>Soy</span>
+      <select id="yo"></select>
+    </label>
+  </header>
+
+  <main id="principal">
+    <!-- HOY: prioridades y tareas -->
+    <section id="vista-hoy" class="vista">
+      <div class="vista-tit">
+        <h2>Prioridades</h2>
+        <p class="sub" id="fecha-hoy"></p>
+      </div>
+      <div id="prioridades" class="prioridades"></div>
+
+      <div class="vista-tit">
+        <h2>Tareas</h2>
+        <div class="filtros" id="filtro-tareas">
+          <button data-f="mias" class="activo">Mías</button>
+          <button data-f="ambos">Compartidas</button>
+          <button data-f="todas">Todas</button>
+        </div>
+      </div>
+
+      <form id="nueva-tarea" class="nueva-tarea" autocomplete="off">
+        <input name="texto" placeholder="Nueva tarea…" required>
+        <select name="proyecto" aria-label="Proyecto"></select>
+        <select name="para" aria-label="Para quién"></select>
+        <select name="prioridad" aria-label="Prioridad">
+          <option value="alta">Alta</option>
+          <option value="media" selected>Media</option>
+          <option value="baja">Baja</option>
+        </select>
+        <button type="submit">Agregar</button>
+      </form>
+
+      <ul id="tareas" class="tareas"></ul>
+      <details class="hechas">
+        <summary>Hechas (<span id="n-hechas">0</span>)</summary>
+        <ul id="tareas-hechas" class="tareas"></ul>
+      </details>
+    </section>
+
+    <!-- PROYECTOS: carpetas -->
+    <section id="vista-proyectos" class="vista" hidden>
+      <div class="vista-tit">
+        <h2>Proyectos</h2>
+        <input id="buscar" type="search" placeholder="Buscar…" aria-label="Buscar proyecto">
+      </div>
+      <div id="lista-proyectos" class="carpetas"></div>
+    </section>
+
+    <!-- PRÓXIMAS -->
+    <section id="vista-proximas" class="vista" hidden>
+      <div class="vista-tit">
+        <h2>Próximas</h2>
+        <p class="sub">Proyectos que todavía no arrancaron.</p>
+      </div>
+      <div id="lista-proximas" class="carpetas"></div>
+    </section>
+  </main>
+
+  <!-- Detalle de un proyecto -->
+  <dialog id="detalle" class="detalle"></dialog>
+
+  <footer class="pie">LAB · uso interno</footer>
+
+  <noscript>Para ver el hub hace falta tener JavaScript activado.</noscript>
+  <script src="datos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
