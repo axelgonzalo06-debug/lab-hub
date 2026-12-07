@@ -93,6 +93,13 @@ drop policy if exists miembros_todo on public.comentarios;
 create policy miembros_todo on public.comentarios for all to authenticated
   using (public.es_miembro()) with check (public.es_miembro());
 
+-- Acceso por la API (Data API). Desde 2026 Supabase ya no lo da solo a las tablas nuevas.
+-- Solo para usuarios con sesión iniciada; los permisos de arriba filtran a los miembros.
+grant usage on schema public to authenticated;
+grant select on public.miembros to authenticated;
+grant select, insert, update, delete on public.proyectos, public.tareas, public.comentarios to authenticated;
+grant execute on function public.es_miembro() to authenticated;
+
 -- Tiempo real: avisar cambios de estas tablas
 do $$
 declare t text;

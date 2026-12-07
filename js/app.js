@@ -134,7 +134,7 @@ async function entrarCon(email) {
     mostrarEntrada();
     // Si las tablas no existen todavía, decirlo claro en vez de "sin acceso"
     $("#entrada-error").textContent = fallo
-      ? "La base todavía no está lista: falta correr los SQL de la carpeta supabase/ (ver README)."
+      ? `La base todavía no está lista (${fallo.message}). Revisá que se hayan corrido los SQL de supabase/ (ver README).`
       : "Esta cuenta no tiene acceso al hub.";
     return;
   }
