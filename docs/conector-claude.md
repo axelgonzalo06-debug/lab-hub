@@ -78,6 +78,14 @@ Nunca guardes contraseñas ni claves en el hub.
 En un chat nuevo: *"¿Qué tengo pendiente en el Lab Hub?"*. Si contesta con tus proyectos, está andando.
 
 ## Si algo falla
+Primero abrí la URL del conector (con tu token) en el navegador:
+- **"Lab Hub: conector funcionando ✓"**: la función está bien; sacá el conector en claude.ai y volvé a agregarlo.
+- **"Missing authorization header" o "Invalid JWT"**: "Verify JWT" sigue prendido en la función (paso 3).
+  Esto es lo que hace que claude.ai diga *"No se pudo completar el registro en el servicio de inicio de sesión"*:
+  ve un 401 e intenta OAuth.
+- **"Token inválido" o "Falta el secreto"**: revisá el secreto `LABHUB_MCP_TOKEN` y la URL.
+- **"Requested function was not found"**: la función no se llama exactamente `labhub-mcp` o no está desplegada.
+
 - **401 Invalid JWT**: falta apagar "Verify JWT" en la función (paso 3).
 - **403 token inválido**: el token de la URL no es igual al secreto `LABHUB_MCP_TOKEN` (o tiene menos de 20 caracteres).
 - **Error de la base**: revisá que `supabase/esquema.sql` esté corrido.
