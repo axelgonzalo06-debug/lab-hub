@@ -280,3 +280,85 @@ details.p-bloque[open] summary { margin-bottom: .8rem; }
   .t-borrar { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ============================================================
+   Tarjetas de proyectos (estilo aufhub, con la paleta grafito)
+   ============================================================ */
+:root {
+  --papel: #f4f2ee;        /* cuerpo de la tarjeta */
+  --papel-tinta: #262626;
+  --papel-suave: #5f5b55;
+  --avance: #2e9a5a;       /* barra de progreso */
+}
+.tarjetas {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.4rem;
+}
+.tarjeta {
+  display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
+  background: var(--papel); color: var(--papel-tinta); border-radius: 6px;
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s;
+}
+.tarjeta:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgb(0 0 0 / .35); }
+
+.t-prio {
+  display: flex; align-items: center; gap: .35rem; padding: .55rem .9rem;
+  font: 600 .82rem var(--texto); background: var(--papel);
+}
+.t-prio span { margin-right: auto; }
+.t-prio button {
+  width: 28px; height: 28px; border-radius: 50%; font-weight: 600; font-size: .82rem;
+  background: #e6e3dd; color: var(--papel-tinta); transition: background .15s;
+}
+.t-prio button:hover { background: #d6d2ca; }
+.t-prio button[aria-pressed="true"] { background: var(--senal); color: #1a1a1a; }
+
+.portada {
+  height: 190px; display: flex; align-items: flex-end; padding: 1.1rem 1.2rem;
+  background-color: var(--grafito); background-size: cover; background-position: center;
+  color: #fff; position: relative; overflow: hidden;
+}
+/* Sin foto: portada generada con el grafito y el acento */
+.portada.sin-foto {
+  background-image:
+    radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--senal) 85%, transparent) 0 34px, transparent 35px),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / .045) 0 2px, transparent 2px 14px),
+    linear-gradient(160deg, #3a3a3a, #232323);
+}
+.portada h3 {
+  margin: 0; font: 800 2rem/1 var(--display); letter-spacing: -.02em;
+  text-shadow: 0 2px 14px rgb(0 0 0 / .35);
+}
+.portada h3 em {
+  display: block; margin-top: .3rem; font: italic 500 1rem/1.2 var(--display); letter-spacing: 0; opacity: .85;
+}
+
+.t-cuerpo { display: flex; flex-direction: column; flex: 1; padding: 1.1rem 1.2rem 1.2rem; }
+.t-desc { margin: 0 0 1.4rem; font-size: 1.02rem; line-height: 1.45; color: #3a3733; }
+.t-desc .falta { color: var(--papel-suave); }
+.t-estado { margin: auto 0 .6rem; font-size: .88rem; color: var(--papel-suave); }
+.t-estado b { color: var(--papel-tinta); }
+.progreso { height: 7px; border-radius: 99px; background: #dedad3; overflow: hidden; margin-bottom: 1.1rem; }
+.progreso i { display: block; height: 100%; background: var(--avance); border-radius: inherit; transition: width .4s; }
+
+.t-botones { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.boton {
+  display: grid; place-items: center; padding: .75rem .5rem; border-radius: 999px;
+  font-weight: 600; font-size: .92rem; text-decoration: none; text-align: center;
+  border: 2px solid var(--grafito); transition: background .15s, color .15s;
+}
+.boton.solido { background: var(--grafito); color: #fff; }
+.boton.solido:hover { background: var(--senal); border-color: var(--senal); color: #1a1a1a; }
+.boton.contorno { color: var(--papel-tinta); }
+.boton.contorno:hover { background: var(--grafito); color: #fff; }
+.boton.apagado { opacity: .3; cursor: default; pointer-events: none; }
+
+.nuevo { display: block; margin-top: 1.6rem; padding: 0; }
+.nuevo input { max-width: 320px; border-bottom: 1px dashed var(--linea-fuerte); }
+
+.p-tarjeta { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.2rem; }
+.p-tarjeta label { display: block; font-size: .75rem; color: var(--suave); }
+.p-tarjeta input { color: var(--tinta); font-size: .9rem; }
+.p-tarjeta output { color: var(--tinta); margin-left: .3rem; }
+.p-tarjeta input[type="range"] { accent-color: var(--senal); border: 0; }
+@media (max-width: 640px) { .p-tarjeta { grid-template-columns: 1fr; } }

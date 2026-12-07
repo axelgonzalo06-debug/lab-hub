@@ -24,6 +24,10 @@ create table if not exists public.proyectos (
   accesos       jsonb not null default '[]',   -- [{servicio, usuario, donde}]  ¡sin contraseñas!
   ficha         jsonb not null default '{}',   -- {cobro, entrega, hosting, dominio, stack, version}
   notas         text default '',
+  web           text default '',           -- botón "Visitar web"
+  admin         text default '',           -- botón "Ver admin"
+  portada       text default '',           -- URL de la imagen de la tarjeta
+  progreso      int check (progreso between 0 and 100),  -- vacío = según el estado
   actualizado   timestamptz not null default now(),
   creado        timestamptz not null default now()
 );
@@ -48,6 +52,12 @@ create table if not exists public.comentarios (
   texto        text not null,
   creado       timestamptz not null default now()
 );
+
+-- Para bases creadas con la versión anterior
+alter table public.proyectos add column if not exists web text default '';
+alter table public.proyectos add column if not exists admin text default '';
+alter table public.proyectos add column if not exists portada text default '';
+alter table public.proyectos add column if not exists progreso int check (progreso between 0 and 100);
 
 -- "actualizado" se mueve solo en cada cambio de un proyecto
 create or replace function public.tocar_actualizado() returns trigger
