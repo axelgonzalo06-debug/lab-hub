@@ -45,6 +45,15 @@ const CAMBIOS = [
       if (Object.keys(cambios).length) await A.actualizar("proyectos", "supia", cambios);
     },
   },
+  {
+    // Si quedó guardada en la base una portada que apunta a las imágenes viejas del repo, se limpia
+    id: "2026-12-07-limpiar-portadas",
+    async aplicar(A, D) {
+      for (const p of D.proyectos) {
+        if (p.portada && /img\/proyectos\/|\.svg(\?|$)/i.test(p.portada)) await A.actualizar("proyectos", p.id, { portada: "" });
+      }
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
