@@ -100,6 +100,10 @@ grant select on public.miembros to authenticated;
 grant select, insert, update, delete on public.proyectos, public.tareas, public.comentarios to authenticated;
 grant execute on function public.es_miembro() to authenticated;
 
+-- El conector de Claude (supabase/functions/labhub-mcp) entra con service_role: también necesita acceso.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.miembros, public.proyectos, public.tareas, public.comentarios to service_role;
+
 -- Tiempo real: avisar cambios de estas tablas
 do $$
 declare t text;
