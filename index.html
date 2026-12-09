@@ -6,17 +6,20 @@
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta name="theme-color" content="#333333">
-  <title>LAB HUB</title>
+  <title>Hub · LAB by Host Up</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="icon" href="img/lab/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
   <!-- Entrada -->
   <section id="entrada" class="entrada" hidden>
     <div class="entrada-caja">
-      <p class="marca-grande">LAB<span>/</span>HUB</p>
+      <img class="marca-grande" src="img/lab/lab-principal.svg" alt="LAB by Host Up" width="184" height="242">
+      <p class="entrada-titulo">Hub</p>
+      <p class="entrada-bajada">Proyectos, tareas y prioridades de LAB.</p>
       <form id="form-entrada" autocomplete="on">
         <div id="entrada-campos"></div>
         <p id="entrada-error" class="error" role="alert"></p>
@@ -27,7 +30,7 @@
   <!-- App -->
   <div id="app" hidden>
     <header class="barra">
-      <a class="marca" href="#hoy">LAB<span>/</span>HUB</a>
+      <a class="marca" href="#hoy" aria-label="LAB Hub, ir a Hoy"><img src="img/lab/lab-compacto.svg" alt="LAB" width="99" height="26"><span>Hub</span></a>
       <nav class="nav">
         <a href="#hoy" data-vista="hoy">Hoy</a>
         <a href="#proyectos" data-vista="proyectos">Proyectos</a>
