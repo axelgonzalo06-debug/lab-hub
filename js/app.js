@@ -85,6 +85,13 @@ async function seguro(fn) {
   else mostrarEntrada();
 })();
 
+// Quién entró la última vez en este navegador (solo nombre e id; nunca la contraseña)
+const QUIEN = "labhub.quien";
+const quienGuardado = () => {
+  try { return JSON.parse(localStorage.getItem(QUIEN)); } catch (_) { return null; }
+};
+let conCorreo = false; // respaldo: si la base todavía no tiene la entrada solo con contraseña
+
 function mostrarEntrada() {
   $("#app").hidden = true;
   $("#entrada").hidden = false;
@@ -102,24 +109,85 @@ function mostrarEntrada() {
         await entrarCon(b.dataset.email);
       })
     );
-  } else {
-    campos.innerHTML = `
-      <label>Correo<input name="email" type="email" required autocomplete="username"></label>
-      <label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
-      <button>Entrar</button>`;
+    return;
+  }
+  const q = quienGuardado();
+  campos.innerHTML = `
+    ${conCorreo ? `<label>Correo<input name="email" type="email" required autocomplete="username"></label>` : ""}
+    <label>Contraseña<input name="clave" type="password" required autocomplete="current-password" autofocus></label>
+    <button>Entrar</button>
+    ${q && !conCorreo ? `<p class="entrada-quien chico">Entrás como ${esc(q.nombre)}. <button type="button" class="txt" id="cambiar-quien">Cambiar</button></p>` : ""}`;
+  $("#cambiar-quien")?.addEventListener("click", () => {
+    localStorage.removeItem(QUIEN);
+    mostrarEntrada();
+  });
+  $('[name="clave"]', campos).focus();
+}
+
+// Si la contraseña es de más de un miembro (la comparten), se elige una vez quién sos
+function elegirQuien(lista, clave) {
+  const campos = $("#entrada-campos");
+  campos.innerHTML = `
+    <p class="rotulo">¿Quién sos?</p>
+    <div class="entrada-personas">${lista.map((m, i) => `<button type="button" data-i="${i}">${esc(m.nombre)}</button>`).join("")}</div>
+    <p class="suave chico">Queda guardado en este navegador. Lo cambiás desde esta pantalla.</p>`;
+  $$("[data-i]", campos).forEach((b) =>
+    b.addEventListener("click", () => {
+      const m = lista[b.dataset.i];
+      localStorage.setItem(QUIEN, JSON.stringify({ id: m.id, nombre: m.nombre }));
+      entrarComo(m, clave);
+    })
+  );
+}
+
+async function entrarComo(m, clave) {
+  try {
+    await A.entrar(m.email, clave);
+    await entrarCon(m.email);
+  } catch (err) {
+    console.error(err);
+    mostrarEntrada();
+    $("#entrada-error").textContent = "No se pudo entrar. Probá de nuevo en un rato.";
   }
 }
 
 $("#form-entrada").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
+  const clave = f.get("clave");
   $("#entrada-error").textContent = "";
-  try {
-    await A.entrar(f.get("email"), f.get("clave"));
-    await entrarCon(f.get("email"));
-  } catch (err) {
-    $("#entrada-error").textContent = "No se pudo entrar. Revisá el correo y la contraseña.";
+  if (conCorreo) {
+    try {
+      await A.entrar(f.get("email"), clave);
+      await entrarCon(f.get("email"));
+    } catch (err) {
+      $("#entrada-error").textContent = "No se pudo entrar. Revisá el correo y la contraseña.";
+    }
+    return;
   }
+  let lista;
+  try {
+    lista = await A.quienesConClave(clave);
+  } catch (err) {
+    console.error(err);
+    if (err.falta) {
+      // La base todavía no tiene la función: se puede seguir entrando con correo
+      conCorreo = true;
+      mostrarEntrada();
+      $("#entrada-error").textContent = "Falta un paso en Supabase para entrar solo con la contraseña (supabase/entrada-solo-clave.sql). Mientras tanto, entrá con tu correo.";
+    } else {
+      $("#entrada-error").textContent = "No se pudo comprobar la contraseña. Revisá la conexión.";
+    }
+    return;
+  }
+  if (!lista.length) {
+    $("#entrada-error").textContent = "Esa no es la contraseña. Probá de nuevo.";
+    return;
+  }
+  const q = quienGuardado();
+  const elegido = lista.length === 1 ? lista[0] : lista.find((m) => m.id === q?.id);
+  if (elegido) return entrarComo(elegido, clave);
+  elegirQuien(lista, clave);
 });
 
 async function entrarCon(email) {
@@ -398,7 +466,7 @@ function tarjetaHTML(p) {
   const foto = portadaDe(p);
   const logo = logoDe(p);
   const portada = foto
-    ? `style="background-image:linear-gradient(180deg,rgb(0 0 0 / .1) 25%,rgb(0 0 0 / .78)),url('${esc(foto)}')"`
+    ? `style="background-image:url('${esc(foto)}')"`
     : "";
   return `
   <li class="tarjeta" data-abrir="${p.id}" tabindex="0">
@@ -408,12 +476,12 @@ function tarjetaHTML(p) {
     </div>
     <div class="portada ${foto ? "con-foto" : "sin-foto"}" ${portada}>
       ${logo ? `<img class="logo" src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
-      <h3>${esc(p.nombre)}${p.cliente ? `<em>${esc(p.cliente)}</em>` : ""}</h3>
     </div>
     <div class="t-cuerpo">
+      <h3 class="t-nombre">${esc(p.nombre)}${p.cliente ? `<em>${esc(p.cliente)}</em>` : ""}</h3>
       <p class="t-desc">${p.resumen ? esc(p.resumen) : `<span class="falta">Sin descripción todavía.</span>`}</p>
-      <p class="t-estado"><b>${esc(ESTADOS[p.estado] || p.estado)}</b>${p.proximo_paso ? ` · ${esc(p.proximo_paso)}` : ""}</p>
-      <div class="progreso" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100" title="${prog}%"><i style="width:${prog}%"></i></div>
+      <p class="t-estado"><span class="etiqueta e-${esc(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</span>${p.proximo_paso ? `<span class="t-paso">${esc(p.proximo_paso)}</span>` : ""}</p>
+      <div class="t-avance"><div class="progreso" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100" title="${prog}%"><i style="width:${prog}%"></i></div><span>${prog} %</span></div>
       <div class="t-botones">
         ${web ? `<a class="boton solido" href="${esc(web)}" target="_blank" rel="noopener">Visitar web</a>` : `<span class="boton solido apagado">Visitar web</span>`}
         ${admin ? `<a class="boton contorno" href="${esc(admin)}" target="_blank" rel="noopener">Ver admin</a>` : `<span class="boton contorno apagado">Ver admin</span>`}

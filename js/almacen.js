@@ -31,6 +31,16 @@ async function almacenVivo() {
     async entrar(email, clave) {
       falla(await sb.auth.signInWithPassword({ email, password: clave }));
     },
+    // Entrada solo con contraseña: qué miembros tienen esa clave (supabase/entrada-solo-clave.sql)
+    async quienesConClave(clave) {
+      const r = await sb.rpc("entrada_por_clave", { clave });
+      if (r.error) {
+        const e = new Error(r.error.message);
+        e.falta = r.error.code === "PGRST202" || /could not find|does not exist|schema cache/i.test(r.error.message);
+        throw e;
+      }
+      return r.data || [];
+    },
     async salir() {
       if (canal) sb.removeChannel(canal);
       await sb.auth.signOut();

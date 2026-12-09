@@ -143,3 +143,19 @@ create policy "labhub_imagenes_cambiar" on storage.objects for update to authent
 drop policy if exists "labhub_imagenes_borrar" on storage.objects;
 create policy "labhub_imagenes_borrar" on storage.objects for delete to authenticated
   using (bucket_id = 'proyectos' and public.es_miembro());
+
+-- Entrar solo con la contraseña: ver supabase/entrada-solo-clave.sql (mismo contenido)
+create extension if not exists pgcrypto with schema extensions;
+create or replace function public.entrada_por_clave(clave text)
+returns table (id text, nombre text, email text)
+language sql stable security definer set search_path = '' as $$
+  select m.id, m.nombre, m.email
+  from public.miembros m
+  join auth.users u on lower(u.email) = lower(m.email)
+  where length(coalesce(clave, '')) >= 6
+    and u.encrypted_password is not null
+    and u.encrypted_password = extensions.crypt(clave, u.encrypted_password)
+  order by m.nombre
+$$;
+revoke all on function public.entrada_por_clave(text) from public;
+grant execute on function public.entrada_por_clave(text) to anon, authenticated;

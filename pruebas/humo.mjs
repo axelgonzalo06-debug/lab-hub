@@ -103,7 +103,7 @@ const sel = P.querySelector('[data-campo="estado"]');
 sel.value = "publicado";
 sel.dispatchEvent(new w.Event("change", { bubbles: true }));
 await espera();
-ok(d.querySelector('#indice [data-abrir="burano"] .t-estado b').textContent === "Publicado", "cambia estado y se ve en el índice");
+ok(d.querySelector('#indice [data-abrir="burano"] .t-estado .etiqueta').textContent === "Publicado", "cambia estado y se ve en el índice");
 
 P.querySelector("details:nth-of-type(1)").open = true;
 P.querySelector('[data-accion="nuevo-acceso"]').click();

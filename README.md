@@ -1,4 +1,4 @@
-# LAB/HUB
+# LAB Hub
 
 Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comentarios, **en tiempo real**.
 
@@ -28,6 +28,17 @@ sin contraseña y los datos quedan en ese navegador. Abrilo en dos pestañas par
    públicas por diseño; lo que protege los datos es el login y los permisos del esquema (solo los correos de
    la tabla `miembros` pueden leer o escribir).
 6. Subir el cambio a `main`: GitHub Pages lo publica solo.
+7. **Entrar solo con la contraseña** (sin escribir el correo): correr `supabase/entrada-solo-clave.sql` en el
+   SQL Editor. La base devuelve quién tiene esa contraseña y el hub entra con el login normal de Supabase.
+   Si Axel y Diego comparten la contraseña, el hub pregunta "¿Quién sos?" una vez y lo recuerda en ese
+   navegador. Mientras no se corra el SQL, el hub avisa y deja entrar con correo.
+
+## Marca
+
+El diseño sigue el **Manual de marca LAB v2** (07/12/2026): grafito y blanco con el naranja `#F29045` solo para
+el logo, el nivel, las etiquetas que esperan un OK y un botón por pantalla; Montserrat para títulos, IBM Plex Sans
+para texto e IBM Plex Mono para datos y etiquetas; línea fina, sin esquinas redondeadas ni sombras. Los logos en
+vector están en `img/lab/` (principal, compacto y favicon), sacados del manual.
 
 ## Estructura
 
