@@ -456,6 +456,8 @@ function logoDe(p) {
   return origen ? comprobada("logo:" + origen, () => buscarLogo(origen)) : "";
 }
 const NUM_PRIO = { alta: 1, media: 2, baja: 3 };
+// Tarjetas con la estética de la marca del cliente (clases .tema-* en estilos.css)
+const TEMAS = { noelia: "reto21" };
 
 // "Visitar web" y "Ver admin": campos propios, o se deducen de los enlaces
 function webDe(p) {
@@ -475,7 +477,7 @@ function tarjetaHTML(p) {
     ? `style="background-image:url('${esc(foto)}')"`
     : "";
   return `
-  <li class="tarjeta" data-abrir="${p.id}" tabindex="0">
+  <li class="tarjeta${TEMAS[p.id] ? " tema-" + TEMAS[p.id] : ""}" data-abrir="${p.id}" tabindex="0">
     <div class="t-prio" role="group" aria-label="Prioridad">
       <span>Prioridad</span>
       ${[1, 2, 3].map((n) => `<button data-accion="prio" data-id="${p.id}" data-n="${n}" aria-pressed="${NUM_PRIO[p.prioridad] === n}" title="Prioridad ${n}">${n}</button>`).join("")}
