@@ -2,20 +2,22 @@
 
 Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comentarios, **en tiempo real**.
 
-- **Hoy**: tus pendientes por prioridad, alta rápida (`Llamar a Lea #lea !alta @diego`) y el *movimiento*
+- **Hoy**: todas las tareas pendientes (de Axel, de Diego y de ambos) por prioridad, cada una con a quién le
+  corresponde al final de la fila; alta rápida (`Llamar a Lea #lea !alta @diego`) y el *movimiento*
   de los dos (comentarios, tareas nuevas y completadas).
 - **Próximas / En desarrollo / Finalizadas**: tres solapas con los proyectos según su estado
   (Próxima → Próximas; Finalizado → Finalizadas; el resto → En desarrollo). Tarjetas con foto automática (captura de la web + logo), estado, progreso automático (según tareas) y botones Visitar web / Ver admin. Cada proyecto abre un panel
   editable con enlaces, tareas, comentarios, accesos (sin contraseñas) ficha técnica (entrega, hosting…) y una solapa **Pagos** (cobro acordado, control de pago y detalle).
   El control de pago se ve al pie de cada tarjeta.
 
-Sitio estático (HTML + CSS + JS, sin build) que se publica en GitHub Pages. Los datos viven en
+Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** con dominio propio
+(pasos en [docs/vercel.md](docs/vercel.md)). Los datos viven en
 **Supabase** (Postgres + login + tiempo real, plan gratis).
 
 ## Modo demo
 
-Si `js/config.js` no tiene las claves de Supabase, el hub arranca en **modo demo**: se entra como Axel o Diego
-sin contraseña y los datos quedan en ese navegador. Abrilo en dos pestañas para ver el "en vivo".
+Si `js/config.js` no tiene las claves de Supabase, el hub arranca en **modo demo**: se entra con un botón,
+sin contraseña, y los datos quedan en ese navegador. Abrilo en dos pestañas para ver el "en vivo".
 
 ## Conectar la base (una sola vez, ~10 minutos)
 
@@ -28,11 +30,10 @@ sin contraseña y los datos quedan en ese navegador. Abrilo en dos pestañas par
 5. **Project Settings › API**: copiar *Project URL* y la *anon public key* a `js/config.js`. Esas dos son
    públicas por diseño; lo que protege los datos es el login y los permisos del esquema (solo los correos de
    la tabla `miembros` pueden leer o escribir).
-6. Subir el cambio a `main`: GitHub Pages lo publica solo.
-7. **Entrar solo con la contraseña** (sin escribir el correo): correr `supabase/entrada-solo-clave.sql` en el
-   SQL Editor. La base devuelve quién tiene esa contraseña y el hub entra con el login normal de Supabase.
-   Si Axel y Diego comparten la contraseña, el hub pregunta "¿Quién sos?" una vez y lo recuerda en ese
-   navegador. Mientras no se corra el SQL, el hub avisa y deja entrar con correo.
+6. **Entrada solo con contraseña** (obligatorio, no hay campo de correo): correr
+   `supabase/entrada-solo-clave.sql` en el SQL Editor. La base devuelve de quién es esa contraseña y el hub entra
+   con el login normal de Supabase. Si Axel y Diego comparten la contraseña, se entra como el primero.
+7. Subir el cambio a `main`: Vercel lo publica solo (ver [docs/vercel.md](docs/vercel.md)).
 
 ## Marca
 

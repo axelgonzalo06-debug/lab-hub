@@ -7,8 +7,8 @@
 --  cifrada de Supabase Auth). Sin la contraseña correcta no devuelve nada,
 --  así que los correos no quedan a la vista. Después el hub entra con el
 --  login normal de Supabase (correo + contraseña), igual que antes.
---  Si dos miembros comparten la contraseña, el hub pregunta "¿quién sos?"
---  una vez y lo recuerda en ese navegador.
+--  Es la ÚNICA forma de entrar (no hay campo de correo). Si dos miembros
+--  comparten la contraseña, el hub entra como el primero.
 -- ============================================================
 create extension if not exists pgcrypto with schema extensions;
 
