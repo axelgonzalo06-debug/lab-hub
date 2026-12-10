@@ -10,7 +10,7 @@ Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comenta
   editable con enlaces, tareas, comentarios, accesos (sin contraseñas) ficha técnica (entrega, hosting…) y una solapa **Pagos** (cobro acordado, control de pago y detalle).
   El control de pago se ve al pie de cada tarjeta.
 
-Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** con dominio propio
+Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** (cuenta de LAB, vía GitHub Action) en `hub.hostup.uy`
 (pasos en [docs/vercel.md](docs/vercel.md)). Los datos viven en
 **Supabase** (Postgres + login + tiempo real, plan gratis).
 
@@ -33,7 +33,7 @@ sin contraseña, y los datos quedan en ese navegador. Abrilo en dos pestañas pa
 6. **Entrada solo con contraseña** (obligatorio, no hay campo de correo): correr
    `supabase/entrada-solo-clave.sql` en el SQL Editor. La base devuelve de quién es esa contraseña y el hub entra
    con el login normal de Supabase. Si Axel y Diego comparten la contraseña, se entra como el primero.
-7. Subir el cambio a `main`: Vercel lo publica solo (ver [docs/vercel.md](docs/vercel.md)).
+7. Subir el cambio a `main`: la GitHub Action lo publica en Vercel (ver [docs/vercel.md](docs/vercel.md)).
 
 ## Marca
 

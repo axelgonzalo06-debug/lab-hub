@@ -1,0 +1,47 @@
+# Publica el hub en Vercel (cuenta de LAB) cada vez que cambia main.
+# Se usa un token porque esa cuenta de Vercel no ve este repositorio de GitHub.
+# Configuración (una sola vez): ver docs/vercel.md
+#   - Secreto  VERCEL_TOKEN : token creado en Vercel (nunca va en el repo ni en el hub)
+#   - Variable VERCEL_SCOPE : el equipo de Vercel, tal como aparece en la dirección (vercel.com/<equipo>)
+name: Publicar en Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-produccion
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE }}
+      VERCEL_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: ¿Está configurado?
+        id: config
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_SCOPE" ]; then
+            echo "::warning::Falta el secreto VERCEL_TOKEN o la variable VERCEL_SCOPE (ver docs/vercel.md). No se publica."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.listo == 'si'
+
+      - name: Vincular el proyecto lab-hub (lo crea la primera vez)
+        if: steps.config.outputs.listo == 'si'
+        run: npx --yes vercel@latest link --yes --project lab-hub --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN"
+
+      - name: Publicar en producción
+        if: steps.config.outputs.listo == 'si'
+        run: |
+          url=$(npx --yes vercel@latest deploy --prod --yes --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN")
+          echo "Publicado: $url"
+          echo "### Publicado en Vercel: $url" >> "$GITHUB_STEP_SUMMARY"
