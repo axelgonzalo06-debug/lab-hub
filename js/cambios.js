@@ -119,6 +119,17 @@ const CAMBIOS = [
       }
     },
   },
+  {
+    // Pedido del 10/12: Supia es ad honorem
+    id: "2026-12-10-supia-pago",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "supia");
+      if (!p) return;
+      const f = p.ficha || {};
+      if (f.forma_pago && f.forma_pago !== "Sin definir") return;
+      await A.actualizar("proyectos", "supia", { ficha: { ...f, forma_pago: "Sin cargo (ad honorem)", pagos: f.pagos || "Ad honorem: no se cobra." } });
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
