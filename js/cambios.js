@@ -227,6 +227,25 @@ const CAMBIOS = [
       });
     },
   },
+  {
+    // Pedido del 10/12: control de pago de Escribanía Gabriela
+    id: "2026-12-10-escribania-pagos",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "escribania-gabriela" || /escriban/i.test(x.nombre));
+      if (!p) return;
+      const f = p.ficha || {};
+      await A.actualizar("proyectos", p.id, {
+        ficha: {
+          ...f,
+          cobro: f.cobro || "Según la cotización del desarrollo",
+          forma_pago: "Según la cotización del desarrollo: 70 % Diego, 30 % Axel; lo de Axel se paga con la venta de cada escritura.",
+          pagos:
+            "Según la cotización del desarrollo. Ejemplo: si se cotiza en USD 1.000, el 70 % (USD 700) queda de ingreso para Diego y el 30 % (USD 300) para Axel.\n" +
+            "El ingreso de Axel se va pagando con la venta de cada escritura.",
+        },
+      });
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
