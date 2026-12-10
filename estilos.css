@@ -303,6 +303,31 @@ li:hover > .t-borrar, li:hover .t-borrar, .t-borrar:focus-visible { opacity: 1; 
 .tema-reto21 .boton.solido:hover { background: var(--tinta); border-color: var(--tinta); color: var(--hondo); }
 .tema-reto21 .t-prio button[aria-pressed="true"] { color: var(--tinta); }
 
+/* Radar de Opinión y Supia: la estética de sus sitios (azul, Manrope + Inter, esquinas redondeadas) */
+.tarjeta.tema-radar {
+  --hondo: #0b2f5b; --grafito: #0b2f5b; --naranja: #d6b46a; --tinta: #ffffff; --suave: #c9d4e3; --gris-tinta: #9aa5ba;
+  --linea: rgb(255 255 255 / .14); --linea-fuerte: rgb(255 255 255 / .34);
+}
+.tarjeta.tema-supia {
+  --hondo: #193d79; --grafito: #193d79; --naranja: #fcd319; --tinta: #ffffff; --suave: #c9d4e8; --gris-tinta: #9fb0cf;
+  --linea: rgb(255 255 255 / .14); --linea-fuerte: rgb(255 255 255 / .34);
+}
+.tema-radar, .tema-supia { border-radius: 14px; font-family: "Inter", system-ui, sans-serif; }
+.tema-radar .t-nombre, .tema-supia .t-nombre { font-family: "Manrope", "Inter", sans-serif; font-weight: 800; letter-spacing: -.02em; }
+.tema-radar .t-nombre em, .tema-supia .t-nombre em { font-family: "Inter", sans-serif; letter-spacing: .02em; text-transform: none; font-size: .8rem; }
+.tema-radar .t-desc, .tema-radar .t-paso, .tema-supia .t-desc, .tema-supia .t-paso { font-family: "Inter", sans-serif; }
+.tema-radar .boton, .tema-supia .boton { border-radius: 10px; font: 600 .82rem/1 "Inter", sans-serif; letter-spacing: 0; text-transform: none; }
+.tema-radar .boton.solido { background: #ffffff; border-color: #ffffff; color: #0b2f5b; }
+.tema-radar .boton.solido:hover { background: var(--naranja); border-color: var(--naranja); }
+.tema-supia .boton.solido { background: var(--naranja); border-color: var(--naranja); color: #193d79; border-radius: 999px; }
+.tema-supia .boton.contorno { border-radius: 999px; }
+.tema-supia .boton.solido:hover { background: #ffffff; border-color: #ffffff; }
+.tema-radar .etiqueta, .tema-supia .etiqueta { border-radius: 999px; }
+.tema-radar .t-prio button, .tema-supia .t-prio button { border-radius: 6px; }
+.tema-radar .t-prio button[aria-pressed="true"], .tema-supia .t-prio button[aria-pressed="true"] { color: var(--hondo); }
+.tema-radar .progreso, .tema-supia .progreso { border-radius: 4px; }
+.tema-radar .portada .logo, .tema-supia .portada .logo { border-radius: 8px; }
+
 /* Forma de pago, al pie de cada tarjeta */
 .t-pago {
   display: flex; justify-content: space-between; gap: 1rem; margin: 1rem 0 0; padding-top: .8rem;

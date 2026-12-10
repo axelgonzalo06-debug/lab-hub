@@ -157,6 +157,24 @@ const CAMBIOS = [
       await A.actualizar("proyectos", "noelia", cambios);
     },
   },
+  {
+    // Pedido del 10/12: Radar con la estética de su sitio (banner y logo de la landing) y cobro sin definir
+    id: "2026-12-10-radar-marca-y-pagos",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "radar");
+      if (!p) return;
+      const cambios = {};
+      for (const [tipo, ruta] of Object.entries({ portada: "img/proyectos/radar-portada.jpg", logo: "img/proyectos/radar-logo.png" })) {
+        const r = await fetch(ruta);
+        if (!r.ok) continue;
+        const blob = await r.blob();
+        cambios[tipo] = await A.subirImagen(new File([blob], ruta.split("/").pop(), { type: blob.type || "image/jpeg" }), "radar", tipo);
+      }
+      const f = p.ficha || {};
+      cambios.ficha = { ...f, cobro: f.cobro || "Cotización a establecer", forma_pago: f.forma_pago || "No definida" };
+      await A.actualizar("proyectos", "radar", cambios);
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
