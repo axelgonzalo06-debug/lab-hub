@@ -72,27 +72,41 @@ ok(d.querySelector("#feed").textContent.includes("completó"), "movimiento muest
 location: {
   d.querySelector('[data-vista="proyectos"]').click();
 }
-ok(d.querySelectorAll("#indice .tarjeta").length === 5, "5 tarjetas activas: " + d.querySelectorAll("#indice .tarjeta").length);
-ok(d.querySelectorAll("#indice-proximas .tarjeta").length === 0, "Próximas vacía (se sacaron Elena y HostHub)");
+ok(d.querySelectorAll("#indice .tarjeta").length === 4, "4 tarjetas en desarrollo: " + d.querySelectorAll("#indice .tarjeta").length);
+ok([...d.querySelectorAll("#indice-proximas .tarjeta")].map((t) => t.dataset.abrir).join() === "historia-clinica", "Próximas: solo Historia clínica (se sacaron Elena y HostHub)");
+ok(d.querySelector("#indice-finalizadas [data-abrir=burano]"), "Burano en Finalizadas");
+d.querySelector('[data-vista="finalizadas"]').click();
+await espera();
+ok(!d.querySelector("#v-finalizadas").hidden && d.querySelector("#v-proyectos").hidden, "solapa Finalizadas");
+ok(d.querySelector(".tarjeta[data-abrir=burano] .t-pago").textContent.includes("Sin cargo"), "forma de pago al pie de la tarjeta de Burano");
+ok(d.querySelector(".tarjeta[data-abrir=radar] .t-pago").textContent.includes("Sin definir"), "forma de pago en todas las tarjetas");
 
-const tb = d.querySelector('#indice [data-abrir="burano"]');
+const tb = d.querySelector('.tarjeta[data-abrir="burano"]');
 ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-web.vercel.app", "Visitar web sale de los enlaces");
 ok(tb.querySelector(".boton.contorno").getAttribute("href") === "https://burano-web.vercel.app/admin", "Ver admin sale de los enlaces");
 ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prioridad alta = 1");
-ok(tb.querySelector(".progreso i").style.width === "0%", "progreso automático: 0 de 1 tareas");
+ok(tb.querySelector(".progreso i").style.width === "100%", "finalizado = 100%");
 ok(tb.querySelector(".portada").style.backgroundImage.includes("data:image/jpeg"), "banner de Burano pasado a la base");
 ok(tb.querySelector(".portada .logo").src.startsWith("data:image"), "logo de Burano pasado a la base");
 ok(d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage.includes("data:image/svg+xml"), "Radar con portada en la base");
-ok([...d.querySelectorAll("#indice .portada, #indice-proximas .portada")].every((x) => x.style.backgroundImage), "todos los proyectos tienen imagen");
+ok([...d.querySelectorAll("#indice .portada")].every((x) => x.style.backgroundImage), "todos los proyectos en desarrollo tienen imagen");
 tb.querySelector('.t-prio [data-n="2"]').click();
 await espera();
-ok(d.querySelector('#indice [data-abrir="burano"] .t-prio [aria-pressed="true"]').textContent === "2", "cambia prioridad desde la tarjeta");
+ok(d.querySelector('.tarjeta[data-abrir="burano"] .t-prio [aria-pressed="true"]').textContent === "2", "cambia prioridad desde la tarjeta");
 ok(d.querySelector("#panel").hidden, "tocar la prioridad no abre el panel");
-d.querySelector('#indice [data-abrir="burano"] .t-desc').click();
+d.querySelector('.tarjeta[data-abrir="burano"] .t-desc').click();
 await espera();
 const P = d.querySelector("#panel");
 ok(!P.hidden && P.querySelector(".p-nombre").value === "Burano", "abre el panel de Burano");
 ok(P.querySelectorAll("#p-comentarios li").length === 2, "2 comentarios de ejemplo");
+ok(P.querySelector(".p-pagos summary").textContent === "Pagos" && P.querySelector('.p-pagos [data-ficha="pagos"]').value.includes("$30 a Axel"), "solapa Pagos con el detalle de Burano");
+{
+  const fp = P.querySelector('.p-pagos [data-ficha="forma_pago"]');
+  fp.value = "Transferencia";
+  fp.dispatchEvent(new w.Event("change", { bubbles: true }));
+  await espera();
+  ok(d.querySelector(".tarjeta[data-abrir=burano] .t-pago").textContent.includes("Transferencia"), "editar forma de pago se ve en la tarjeta");
+}
 
 P.querySelector("#p-comentar textarea").value = "Probando comentario";
 P.querySelector("#p-comentar").dispatchEvent(new w.Event("submit", { cancelable: true, bubbles: true }));
@@ -103,7 +117,7 @@ const sel = P.querySelector('[data-campo="estado"]');
 sel.value = "publicado";
 sel.dispatchEvent(new w.Event("change", { bubbles: true }));
 await espera();
-ok(d.querySelector('#indice [data-abrir="burano"] .t-estado .etiqueta').textContent === "Publicado", "cambia estado y se ve en el índice");
+ok(d.querySelector('.tarjeta[data-abrir="burano"] .t-estado .etiqueta').textContent === "Finalizado", "cambia estado y se ve en el índice");
 
 P.querySelector("details:nth-of-type(1)").open = true;
 P.querySelector('[data-accion="nuevo-acceso"]').click();
@@ -117,7 +131,7 @@ sel2.dispatchEvent(new w.Event("change", { bubbles: true }));
 await espera();
 P.querySelector('#p-tareas [data-accion="alternar"]').click();
 await espera();
-ok(d.querySelector('#indice [data-abrir="burano"] .progreso i').style.width === "95%", "con todas las tareas hechas queda en 95% hasta publicar");
+ok(d.querySelector('.tarjeta[data-abrir="burano"] .progreso i').style.width === "95%", "con todas las tareas hechas queda en 95% hasta publicar");
 ok(P.querySelector(".p-avance span").textContent.includes("1 de 1"), "el panel muestra el avance de tareas");
 
 {
@@ -137,7 +151,7 @@ ok(P.querySelector(".p-avance span").textContent.includes("1 de 1"), "el panel m
   el().click();
   await espera();
   ok(!JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.some((x) => x.id === "burano"), "eliminar proyecto");
-  ok(P.hidden && !d.querySelector('#indice [data-abrir="burano"]'), "desaparece de la grilla");
+  ok(P.hidden && !d.querySelector('.tarjeta[data-abrir="burano"]'), "desaparece de la grilla");
 }
 
 d.querySelector("#nuevo-proyecto input").value = "Café Tostado";

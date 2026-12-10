@@ -9,20 +9,26 @@ const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const ESTADOS = {
   "en-curso": "En curso",
   revision: "En revisión",
-  publicado: "Publicado",
+  publicado: "Finalizado",
   pausado: "Pausado",
   "por-definir": "Por definir",
   proxima: "Próxima",
 };
 const PRIOS = ["alta", "media", "baja"];
 const ORDEN = { alta: 0, media: 1, baja: 2 };
+// Estados que van a cada solapa (el resto, a "En desarrollo")
+const FINALIZADO = "publicado";
 const FICHA = [
-  ["cobro", "Cobro"],
   ["entrega", "Fecha de entrega"],
   ["hosting", "Hosting"],
   ["dominio", "Dominio"],
   ["stack", "Stack"],
   ["version", "Versión"],
+];
+// Solapa "Pagos" del panel (se guarda en la ficha; "cobro" es el campo de siempre)
+const PAGOS = [
+  ["cobro", "Cobro acordado"],
+  ["forma_pago", "Forma de pago"],
 ];
 
 let A; // almacén
@@ -257,7 +263,7 @@ async function refrescar() {
 
 // ---------------------------------------------------------------- navegación
 function irA(v) {
-  if (!["hoy", "proyectos", "proximas"].includes(v)) v = "hoy";
+  if (!["hoy", "proyectos", "proximas", "finalizadas"].includes(v)) v = "hoy";
   $$(".vista").forEach((s) => (s.hidden = s.id !== "v-" + v));
   $$(".nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.vista === v ? "page" : "false"));
 }
@@ -486,6 +492,7 @@ function tarjetaHTML(p) {
         ${web ? `<a class="boton solido" href="${esc(web)}" target="_blank" rel="noopener">Visitar web</a>` : `<span class="boton solido apagado">Visitar web</span>`}
         ${admin ? `<a class="boton contorno" href="${esc(admin)}" target="_blank" rel="noopener">Ver admin</a>` : `<span class="boton contorno apagado">Ver admin</span>`}
       </div>
+      <p class="t-pago"><span>Forma de pago</span>${p.ficha?.forma_pago ? esc(p.ficha.forma_pago) : `<em>Sin definir</em>`}</p>
     </div>
   </li>`;
 }
@@ -493,12 +500,14 @@ function pintarIndice() {
   const q = $("#buscar").value.trim().toLowerCase();
   const orden = (a, b) => ORDEN[a.prioridad] - ORDEN[b.prioridad] || a.nombre.localeCompare(b.nombre);
   const act = D.proyectos
-    .filter((p) => p.estado !== "proxima")
+    .filter((p) => p.estado !== "proxima" && p.estado !== FINALIZADO)
     .filter((p) => !q || [p.nombre, p.cliente, p.resumen, p.proximo_paso].join(" ").toLowerCase().includes(q))
     .sort(orden);
   $("#indice").innerHTML = act.map(tarjetaHTML).join("") || `<li class="vacio">Sin resultados.</li>`;
   const prox = D.proyectos.filter((p) => p.estado === "proxima").sort(orden);
   $("#indice-proximas").innerHTML = prox.map(tarjetaHTML).join("") || `<li class="vacio">No hay próximas.</li>`;
+  const fin = D.proyectos.filter((p) => p.estado === FINALIZADO).sort(orden);
+  $("#indice-finalizadas").innerHTML = fin.map(tarjetaHTML).join("") || `<li class="vacio">Todavía no hay finalizadas.</li>`;
 }
 $("#buscar").addEventListener("input", pintarIndice);
 
@@ -595,6 +604,11 @@ function pintarPanel(completo) {
         <button>Comentar</button>
       </form>
     </section>
+
+    <details class="p-bloque p-pagos"><summary class="rotulo">Pagos</summary>
+      <div class="ficha">${PAGOS.map(([k, n]) => `<label>${n}<input data-ficha="${k}" value="${esc(p.ficha?.[k] || "")}" placeholder="${k === "cobro" ? "ej.: $100" : "ej.: transferencia, efectivo…"}"></label>`).join("")}</div>
+      <label>Detalle de pagos<textarea data-ficha="pagos" rows="3" placeholder="Qué se cobró, cuándo, comisiones…">${esc(p.ficha?.pagos || "")}</textarea></label>
+    </details>
 
     <details class="p-bloque"><summary class="rotulo">Más datos</summary>
       <div class="p-mas">

@@ -33,8 +33,9 @@
       <a class="marca" href="#hoy" aria-label="LAB Hub, ir a Hoy"><img src="img/lab/lab-compacto.svg" alt="LAB" width="99" height="26"><span>Hub</span></a>
       <nav class="nav">
         <a href="#hoy" data-vista="hoy">Hoy</a>
-        <a href="#proyectos" data-vista="proyectos">Proyectos</a>
         <a href="#proximas" data-vista="proximas">Próximas</a>
+        <a href="#proyectos" data-vista="proyectos">En desarrollo</a>
+        <a href="#finalizadas" data-vista="finalizadas">Finalizadas</a>
       </nav>
       <div class="barra-der">
         <span id="vivo" class="vivo" title="Conexión">conectando…</span>
@@ -79,7 +80,7 @@
       <!-- PROYECTOS -->
       <section id="v-proyectos" class="vista" hidden>
         <div class="cab-vista">
-          <h1>Proyectos</h1>
+          <h1>En desarrollo</h1>
           <input id="buscar" type="search" placeholder="Buscar" aria-label="Buscar proyecto">
         </div>
         <ol id="indice" class="tarjetas"></ol>
@@ -95,6 +96,15 @@
           <p class="suave">Lo que todavía no arrancó.</p>
         </div>
         <ol id="indice-proximas" class="tarjetas"></ol>
+      </section>
+
+      <!-- FINALIZADAS -->
+      <section id="v-finalizadas" class="vista" hidden>
+        <div class="cab-vista">
+          <h1>Finalizadas</h1>
+          <p class="suave">Proyectos entregados.</p>
+        </div>
+        <ol id="indice-finalizadas" class="tarjetas"></ol>
       </section>
     </main>
 
