@@ -28,7 +28,7 @@ const FICHA = [
 // Solapa "Pagos" del panel (se guarda en la ficha; "cobro" es el campo de siempre)
 const PAGOS = [
   ["cobro", "Cobro acordado"],
-  ["forma_pago", "Forma de pago"],
+  ["forma_pago", "Control de pago"],
 ];
 
 let A; // almacén
@@ -494,7 +494,7 @@ function tarjetaHTML(p) {
         ${web ? `<a class="boton solido" href="${esc(web)}" target="_blank" rel="noopener">Visitar web</a>` : `<span class="boton solido apagado">Visitar web</span>`}
         ${admin ? `<a class="boton contorno" href="${esc(admin)}" target="_blank" rel="noopener">Ver admin</a>` : `<span class="boton contorno apagado">Ver admin</span>`}
       </div>
-      <p class="t-pago"><span>Forma de pago</span>${p.ficha?.forma_pago ? esc(p.ficha.forma_pago) : `<em>Sin definir</em>`}</p>
+      <p class="t-pago"><span>Control de pago</span>${p.ficha?.forma_pago ? esc(p.ficha.forma_pago) : `<em>Sin definir</em>`}</p>
     </div>
   </li>`;
 }

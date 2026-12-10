@@ -80,6 +80,7 @@ await espera();
 ok(!d.querySelector("#v-finalizadas").hidden && d.querySelector("#v-proyectos").hidden, "solapa Finalizadas");
 ok(d.querySelector(".tarjeta[data-abrir=burano] .t-pago").textContent.includes("Sin cargo"), "forma de pago al pie de la tarjeta de Burano");
 ok(d.querySelector(".tarjeta[data-abrir=historia-clinica] .t-pago").textContent.includes("Sin definir"), "forma de pago en todas las tarjetas");
+ok(d.querySelector(".tarjeta[data-abrir=burano] .t-pago span").textContent === "Control de pago", "la tarjeta dice Control de pago");
 
 const tb = d.querySelector('.tarjeta[data-abrir="burano"]');
 ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-web.vercel.app", "Visitar web sale de los enlaces");
