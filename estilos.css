@@ -291,6 +291,18 @@ li:hover > .t-borrar, li:hover .t-borrar, .t-borrar:focus-visible { opacity: 1; 
 .boton.contorno:hover { border-color: var(--tinta); }
 .boton.apagado { opacity: .25; cursor: default; pointer-events: none; }
 
+/* Noelia: marca "Reto 21 días" (tinta, coral y lavanda; línea fina) */
+.tarjeta.tema-reto21 {
+  --hondo: #1D1B2E; --grafito: #1D1B2E; --naranja: #E6462A; --tinta: #F7F5F8; --suave: #A9A5BD;
+  --gris-plano: #D9D6E2; --gris-tinta: #8E8AA3;
+  --linea: rgb(247 245 248 / .14); --linea-fuerte: rgb(247 245 248 / .32);
+}
+.tema-reto21 .t-nombre { font-weight: 700; letter-spacing: -.01em; }
+.tema-reto21 .portada { border-bottom: 2px solid var(--naranja); }
+.tema-reto21 .boton.solido { background: var(--naranja); border-color: var(--naranja); color: var(--tinta); }
+.tema-reto21 .boton.solido:hover { background: var(--tinta); border-color: var(--tinta); color: var(--hondo); }
+.tema-reto21 .t-prio button[aria-pressed="true"] { color: var(--tinta); }
+
 /* Forma de pago, al pie de cada tarjeta */
 .t-pago {
   display: flex; justify-content: space-between; gap: 1rem; margin: 1rem 0 0; padding-top: .8rem;

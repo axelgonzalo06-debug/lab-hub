@@ -130,6 +130,33 @@ const CAMBIOS = [
       await A.actualizar("proyectos", "supia", { ficha: { ...f, forma_pago: "Sin cargo (ad honorem)", pagos: f.pagos || "Ad honorem: no se cobra." } });
     },
   },
+  {
+    // Pedido del 10/12: Noelia con la estética de su marca (Reto 21 días) y su esquema de cobro
+    id: "2026-12-10-noelia-marca-y-pagos",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "noelia");
+      if (!p) return;
+      const cambios = {};
+      for (const [tipo, ruta] of Object.entries({ portada: "img/proyectos/noelia-portada.jpg", logo: "img/proyectos/noelia-logo.png" })) {
+        const r = await fetch(ruta);
+        if (!r.ok) continue;
+        const blob = await r.blob();
+        cambios[tipo] = await A.subirImagen(new File([blob], ruta.split("/").pop(), { type: blob.type || "image/jpeg" }), "noelia", tipo);
+      }
+      cambios.ficha = {
+        ...(p.ficha || {}),
+        cobro: "USD 1.995: plataforma USD 1.000 + desarrollo, grabación y edición de contenido y video USD 995 (gastos todavía sin definir)",
+        forma_pago: "50 % al entregar los videos y la plataforma. El otro 50 %, con el 30 % de cada venta hasta cubrirlo. Después, 10 % de cada venta por mantenimiento.",
+        pagos:
+          "Total USD 1.995 (plataforma USD 1.000 + desarrollo, grabación y edición de contenido y video USD 995).\n" +
+          "1) 50 % (USD 997,50) se cobra una vez entregados los videos y la plataforma.\n" +
+          "2) El 50 % restante se cobra por comisión: 30 % de cada venta hasta completarlo.\n" +
+          "3) Pagado el costo total, queda una comisión del 10 % de cada venta por mantenimiento del servidor y actualizaciones de la página y la app.\n" +
+          "Los gastos todavía no están definidos.",
+      };
+      await A.actualizar("proyectos", "noelia", cambios);
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
