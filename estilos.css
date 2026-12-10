@@ -328,6 +328,23 @@ li:hover > .t-borrar, li:hover .t-borrar, .t-borrar:focus-visible { opacity: 1; 
 .tema-radar .progreso, .tema-supia .progreso { border-radius: 4px; }
 .tema-radar .portada .logo, .tema-supia .portada .logo { border-radius: 8px; }
 
+/* Marina Goyén: "Galería con llave" (blanco galería, grafito, madera; Bodoni Moda + Jost) */
+.tarjeta.tema-goyen {
+  --hondo: #FAFAF8; --grafito: #FAFAF8; --naranja: #7A5434; --tinta: #22231F; --suave: #6B6A64; --gris-plano: #4A4944; --gris-tinta: #9C978D;
+  --linea: #E4E1DA; --linea-fuerte: #B9B4AA;
+  font-family: "Jost", sans-serif; font-weight: 300;
+}
+.tema-goyen .t-nombre { font: 400 1.65rem/1.1 "Bodoni Moda", serif; }
+.tema-goyen .t-nombre em { font: 400 .7rem/1.3 "Jost", sans-serif; letter-spacing: .28em; color: var(--naranja); }
+.tema-goyen .t-desc, .tema-goyen .t-paso { font-family: "Jost", sans-serif; font-weight: 300; }
+.tema-goyen .t-prio span, .tema-goyen .etiqueta, .tema-goyen .t-pago span, .tema-goyen .t-avance span, .tema-goyen .boton {
+  font-family: "Jost", sans-serif; font-weight: 400; letter-spacing: .22em;
+}
+.tema-goyen .portada { border-bottom-color: var(--linea); }
+.tema-goyen .portada .logo { box-shadow: 0 0 0 1px var(--linea); }
+.tema-goyen .t-prio button[aria-pressed="true"] { color: #FAFAF8; }
+.tema-goyen .boton.solido:hover { background: var(--naranja); border-color: var(--naranja); color: #FAFAF8; }
+
 /* Forma de pago, al pie de cada tarjeta */
 .t-pago {
   display: flex; justify-content: space-between; gap: 1rem; margin: 1rem 0 0; padding-top: .8rem;

@@ -175,6 +175,21 @@ const CAMBIOS = [
       await A.actualizar("proyectos", "radar", cambios);
     },
   },
+  {
+    // Pedido del 10/12: Marina Goyén con su marca "Galería con llave" (foto en arco y llave, de la carpeta de marca)
+    id: "2026-12-10-goyen-marca",
+    async aplicar(A, D) {
+      if (!D.proyectos.some((x) => x.id === "marina-goyen")) return;
+      const cambios = {};
+      for (const [tipo, ruta] of Object.entries({ portada: "img/proyectos/marina-goyen-banner.jpg", logo: "img/proyectos/marina-goyen-logo.png" })) {
+        const r = await fetch(ruta);
+        if (!r.ok) continue;
+        const blob = await r.blob();
+        cambios[tipo] = await A.subirImagen(new File([blob], ruta.split("/").pop(), { type: blob.type || "image/jpeg" }), "marina-goyen", tipo);
+      }
+      if (Object.keys(cambios).length) await A.actualizar("proyectos", "marina-goyen", cambios);
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";

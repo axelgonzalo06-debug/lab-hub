@@ -457,7 +457,7 @@ function logoDe(p) {
 }
 const NUM_PRIO = { alta: 1, media: 2, baja: 3 };
 // Tarjetas con la estética de la marca del cliente (clases .tema-* en estilos.css)
-const TEMAS = { noelia: "reto21", radar: "radar", supia: "supia" };
+const TEMAS = { noelia: "reto21", radar: "radar", supia: "supia", "marina-goyen": "goyen" };
 
 // "Visitar web" y "Ver admin": campos propios, o se deducen de los enlaces
 function webDe(p) {
