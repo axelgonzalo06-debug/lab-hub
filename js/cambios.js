@@ -211,6 +211,22 @@ const CAMBIOS = [
       });
     },
   },
+  {
+    // Pedido del 10/12: forma de pago de la plataforma de captación inmobiliaria
+    id: "2026-12-10-captacion-pagos",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "plataforma-de-captacion-inmobiliaria" || /captaci[oó]n/i.test(x.nombre));
+      if (!p) return;
+      const f = p.ficha || {};
+      await A.actualizar("proyectos", p.id, {
+        ficha: {
+          ...f,
+          forma_pago: "Ingresos 70/30 (Diego/Axel) según lo que cobre Diego por cada captación que logre.",
+          pagos: f.pagos || "Por cada captación que logre Diego, lo que cobre se reparte 70/30 entre Diego y Axel.",
+        },
+      });
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
