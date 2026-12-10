@@ -79,7 +79,7 @@ d.querySelector('[data-vista="finalizadas"]').click();
 await espera();
 ok(!d.querySelector("#v-finalizadas").hidden && d.querySelector("#v-proyectos").hidden, "solapa Finalizadas");
 ok(d.querySelector(".tarjeta[data-abrir=burano] .t-pago").textContent.includes("Sin cargo"), "forma de pago al pie de la tarjeta de Burano");
-ok(d.querySelector(".tarjeta[data-abrir=radar] .t-pago").textContent.includes("Sin definir"), "forma de pago en todas las tarjetas");
+ok(d.querySelector(".tarjeta[data-abrir=marina-goyen] .t-pago").textContent.includes("Sin definir"), "forma de pago en todas las tarjetas");
 
 const tb = d.querySelector('.tarjeta[data-abrir="burano"]');
 ok(tb.querySelector(".boton.solido").getAttribute("href") === "https://burano-web.vercel.app", "Visitar web sale de los enlaces");
@@ -88,7 +88,7 @@ ok(tb.querySelector('.t-prio [aria-pressed="true"]').textContent === "1", "prior
 ok(tb.querySelector(".progreso i").style.width === "100%", "finalizado = 100%");
 ok(tb.querySelector(".portada").style.backgroundImage.includes("data:image/jpeg"), "banner de Burano pasado a la base");
 ok(tb.querySelector(".portada .logo").src.startsWith("data:image"), "logo de Burano pasado a la base");
-ok(d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage.includes("data:image/svg+xml"), "Radar con portada en la base");
+ok(d.querySelector('#indice [data-abrir="radar"] .portada').style.backgroundImage.includes("data:image/jpeg"), "Radar con portada de su sitio");
 ok([...d.querySelectorAll("#indice .portada")].every((x) => x.style.backgroundImage), "todos los proyectos en desarrollo tienen imagen");
 tb.querySelector('.t-prio [data-n="2"]').click();
 await espera();
