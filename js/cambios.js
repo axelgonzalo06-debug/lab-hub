@@ -190,6 +190,27 @@ const CAMBIOS = [
       if (Object.keys(cambios).length) await A.actualizar("proyectos", "marina-goyen", cambios);
     },
   },
+  {
+    // Pedido del 10/12: forma de pago de Marina Goyén (según ganancias)
+    id: "2026-12-10-goyen-pagos",
+    async aplicar(A, D) {
+      const p = D.proyectos.find((x) => x.id === "marina-goyen");
+      if (!p) return;
+      const f = p.ficha || {};
+      await A.actualizar("proyectos", "marina-goyen", {
+        ficha: {
+          ...f,
+          cobro: f.cobro || "Según ganancias",
+          forma_pago: "Según ganancias: renders, parte de la comisión de Pointer; redes sociales, 8 % de lo que venda (70/30 Diego/Axel).",
+          pagos:
+            "Según ganancias.\n" +
+            "Renders (los que se hicieron): ejemplo, si se vende una propiedad y se cobran USD 1.000, Pointer cobra USD 200. " +
+            "De esos USD 200, el 20 % se reparte entre Mari y Diego, y la parte de Diego se reparte 70/30 entre Diego y Axel.\n" +
+            "Redes sociales: de lo que venda, a LAB le queda el 8 %, repartido 70/30 entre Diego y Axel.",
+        },
+      });
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";
