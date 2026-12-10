@@ -1,7 +1,8 @@
 # Publicar el hub en Vercel con dominio propio
 
-El hub es un sitio estático (sin build), así que en Vercel se publica tal cual. La configuración ya está en el
-repo (`vercel.json` y `.vercelignore`). Todo esto se hace **en tu propia cuenta de Vercel**, no en la de Diego.
+El hub es un sitio estático (sin build). Se publica en la cuenta de Vercel de LAB (**diegocovucci-9983's projects**,
+donde ya está hostup.uy) con una **GitHub Action** (`.github/workflows/vercel.yml`): cada cambio en `main` se sube
+solo. Se hace así porque esa cuenta de Vercel está atada al GitHub de Diego y no ve este repositorio.
 
 ## 1. Antes: entrada solo con contraseña (obligatorio)
 
@@ -17,36 +18,38 @@ Cómo se sabe quién entra: la contraseña. Si Axel y Diego tienen cada uno la s
 completadas quedan firmados por quien entró. Si comparten la misma, se entra siempre como el primero (Axel);
 las tareas se ven todas igual. Las contraseñas se cambian en **Authentication › Users** (menú `⋯` del usuario).
 
-## 2. Crear el proyecto en Vercel (~5 minutos)
+## 2. Token de Vercel (~2 minutos)
 
-1. Entrar a [vercel.com](https://vercel.com) y **Sign Up / Log In con GitHub** (cuenta `axelgonzalo06-debug`).
-   Plan **Hobby** (gratis) alcanza.
-2. **Add New… › Project**. Si `lab-hub` no aparece en la lista, tocar **Adjust GitHub App Permissions** y darle
-   acceso a ese repositorio.
-3. **Import** en `lab-hub`. En la pantalla de configuración:
-   - *Framework Preset*: **Other** (ya viene así por `vercel.json`).
-   - *Build and Output Settings*: no tocar nada. *Environment Variables*: ninguna.
-4. **Deploy**. En un minuto queda en una dirección tipo `lab-hub-xxxx.vercel.app`. Probala: entrar con la
-   contraseña y ver las tareas.
+1. En [vercel.com](https://vercel.com), con la cuenta que ve **diegocovucci-9983's projects**: arriba a la derecha,
+   tu avatar › **Account Settings › Tokens**.
+2. **Create Token**: nombre `lab-hub-github`, *Scope*: **diegocovucci-9983's projects**, vencimiento: el que
+   prefieras (si vence, se crea otro y se reemplaza en GitHub). **Create** y copiá el token.
+   No lo pegues en el chat ni en el hub: va solo en GitHub.
 
-Desde ahí, **cada cambio que se mergea a `main` se publica solo** en Vercel (y los PR tienen una vista previa).
+## 3. Cargarlo en GitHub (~2 minutos)
 
-## 3. Poner el dominio propio
+En GitHub › repo `lab-hub` › **Settings › Secrets and variables › Actions**:
 
-Sugerencia: un subdominio, por ejemplo `hub.hostup.uy` (así no se toca la web principal).
+1. Solapa **Secrets › New repository secret**: nombre `VERCEL_TOKEN`, valor: el token. **Add secret**.
+2. Solapa **Variables › New repository variable**: nombre `VERCEL_SCOPE`, valor: el nombre del equipo tal como
+   aparece en la dirección de Vercel cuando estás en esa cuenta (`vercel.com/ESTO`, por ejemplo
+   `diegocovucci-9983s-projects`). **Add variable**.
+3. Solapa **Actions** del repo › **Publicar en Vercel** › **Run workflow** › **Run workflow**.
+   En un minuto queda en verde. La primera vez crea el proyecto **lab-hub** en Vercel; adentro del run, en
+   *Summary*, aparece la dirección (`lab-hub-….vercel.app`). Probala: entrar con la contraseña y ver las tareas.
 
-1. En el proyecto de Vercel: **Settings › Domains › Add Domain**, escribir `hub.hostup.uy` y **Add**.
-2. Vercel muestra el registro DNS que hay que crear. Para un subdominio es un **CNAME**:
-   - Nombre / Host: `hub`
-   - Valor / Destino: el que muestra Vercel (algo como `xxxx.vercel-dns-017.com` o `cname.vercel-dns.com`).
-     **Copialo de Vercel**, no de acá.
-   Si en cambio usás un dominio entero (sin subdominio), Vercel pide un registro **A** con la IP que muestra.
-3. Crear ese registro donde se administra el DNS del dominio (el panel del proveedor del dominio o Cloudflare;
-   si es Cloudflare, dejar la nube en **gris / DNS only**).
-4. Volver a Vercel: cuando el dominio diga **Valid Configuration**, el certificado HTTPS se genera solo.
-   Suele tardar minutos; a veces hasta unas horas.
+Desde ahí, **cada cambio que se mergea a `main` se publica solo**.
 
-## 4. Después
+## 4. Dominio hub.hostup.uy
+
+1. En Vercel › proyecto **lab-hub** › **Settings › Domains › Add Domain**: `hub.hostup.uy` › **Add**
+   (si pregunta, elegir que apunte a *Production*).
+2. Como hostup.uy ya está en esa misma cuenta, si su DNS lo maneja Vercel queda listo solo. Si no, Vercel muestra
+   un registro **CNAME** (`hub` → el valor que indica Vercel): crearlo donde se administra el DNS de hostup.uy
+   (en Cloudflare, con la nube en gris / *DNS only*).
+3. Cuando diga **Valid Configuration**, el HTTPS se genera solo (minutos, a veces unas horas).
+
+## 5. Después
 
 - **Supabase** (opcional, prolijo): **Authentication › URL Configuration › Site URL** = `https://hub.hostup.uy`.
   La entrada con contraseña no lo necesita, pero deja todo apuntando al dominio nuevo.
