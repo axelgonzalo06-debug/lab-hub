@@ -1,0 +1,9 @@
+# Lo que no hace falta publicar (el sitio es estático, sin build)
+node_modules
+pruebas
+scripts
+supabase
+docs
+package.json
+package-lock.json
+CLAUDE.md

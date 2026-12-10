@@ -34,7 +34,6 @@ const PAGOS = [
 let A; // almacén
 let D = { miembros: [], proyectos: [], tareas: [], comentarios: [] };
 let yo = null; // miembro actual
-let filtro = "mias";
 let abierto = null; // id de proyecto en el panel
 
 // ---------------------------------------------------------------- utilidades
@@ -43,7 +42,6 @@ const miembro = (id) => D.miembros.find((m) => m.id === id);
 const nombreDe = (id) => (id === "ambos" ? "Ambos" : id === "claude" ? "Claude" : miembro(id)?.nombre || id || "—");
 const inicial = (id) => (id === "ambos" ? "∞" : id === "claude" ? "✦" : (miembro(id)?.nombre || "?")[0].toUpperCase());
 const proyecto = (id) => D.proyectos.find((p) => p.id === id);
-const otro = () => D.miembros.find((m) => m.id !== yo?.id);
 
 function hace(fecha) {
   if (!fecha) return "";
@@ -91,12 +89,9 @@ async function seguro(fn) {
   else mostrarEntrada();
 })();
 
-// Quién entró la última vez en este navegador (solo nombre e id; nunca la contraseña)
-const QUIEN = "labhub.quien";
-const quienGuardado = () => {
-  try { return JSON.parse(localStorage.getItem(QUIEN)); } catch (_) { return null; }
-};
-let conCorreo = false; // respaldo: si la base todavía no tiene la entrada solo con contraseña
+// La entrada es solo con la contraseña: no hay correo ni selector de persona.
+// (Se borra lo que guardaba la versión anterior con "¿Quién sos?")
+try { localStorage.removeItem("labhub.quien"); } catch (_) {}
 
 function mostrarEntrada() {
   $("#app").hidden = true;
@@ -105,95 +100,46 @@ function mostrarEntrada() {
   if (A.modo === "demo") {
     campos.innerHTML = `
       <p class="suave">Modo demo: los datos quedan en este navegador. Abrilo en dos pestañas para ver los cambios en vivo.</p>
-      <div class="entrada-personas">
-        <button type="button" data-email="axel@demo">Entrar como Axel</button>
-        <button type="button" data-email="diego@demo">Entrar como Diego</button>
-      </div>`;
-    $$("[data-email]", campos).forEach((b) =>
-      b.addEventListener("click", async () => {
-        await A.entrar(b.dataset.email);
-        await entrarCon(b.dataset.email);
-      })
-    );
+      <button type="button" id="entrar-demo">Entrar</button>`;
+    $("#entrar-demo").addEventListener("click", async () => {
+      await A.entrar("axel@demo");
+      await entrarCon("axel@demo");
+    });
     return;
   }
-  const q = quienGuardado();
   campos.innerHTML = `
-    ${conCorreo ? `<label>Correo<input name="email" type="email" required autocomplete="username"></label>` : ""}
     <label>Contraseña<input name="clave" type="password" required autocomplete="current-password" autofocus></label>
-    <button>Entrar</button>
-    ${q && !conCorreo ? `<p class="entrada-quien chico">Entrás como ${esc(q.nombre)}. <button type="button" class="txt" id="cambiar-quien">Cambiar</button></p>` : ""}`;
-  $("#cambiar-quien")?.addEventListener("click", () => {
-    localStorage.removeItem(QUIEN);
-    mostrarEntrada();
-  });
+    <button>Entrar</button>`;
   $('[name="clave"]', campos).focus();
-}
-
-// Si la contraseña es de más de un miembro (la comparten), se elige una vez quién sos
-function elegirQuien(lista, clave) {
-  const campos = $("#entrada-campos");
-  campos.innerHTML = `
-    <p class="rotulo">¿Quién sos?</p>
-    <div class="entrada-personas">${lista.map((m, i) => `<button type="button" data-i="${i}">${esc(m.nombre)}</button>`).join("")}</div>
-    <p class="suave chico">Queda guardado en este navegador. Lo cambiás desde esta pantalla.</p>`;
-  $$("[data-i]", campos).forEach((b) =>
-    b.addEventListener("click", () => {
-      const m = lista[b.dataset.i];
-      localStorage.setItem(QUIEN, JSON.stringify({ id: m.id, nombre: m.nombre }));
-      entrarComo(m, clave);
-    })
-  );
-}
-
-async function entrarComo(m, clave) {
-  try {
-    await A.entrar(m.email, clave);
-    await entrarCon(m.email);
-  } catch (err) {
-    console.error(err);
-    mostrarEntrada();
-    $("#entrada-error").textContent = "No se pudo entrar. Probá de nuevo en un rato.";
-  }
 }
 
 $("#form-entrada").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const f = new FormData(e.target);
-  const clave = f.get("clave");
-  $("#entrada-error").textContent = "";
-  if (conCorreo) {
-    try {
-      await A.entrar(f.get("email"), clave);
-      await entrarCon(f.get("email"));
-    } catch (err) {
-      $("#entrada-error").textContent = "No se pudo entrar. Revisá el correo y la contraseña.";
-    }
-    return;
-  }
+  if (A.modo === "demo") return;
+  const clave = new FormData(e.target).get("clave");
+  const error = (t) => ($("#entrada-error").textContent = t);
+  error("");
   let lista;
   try {
     lista = await A.quienesConClave(clave);
   } catch (err) {
     console.error(err);
-    if (err.falta) {
-      // La base todavía no tiene la función: se puede seguir entrando con correo
-      conCorreo = true;
-      mostrarEntrada();
-      $("#entrada-error").textContent = "Falta un paso en Supabase para entrar solo con la contraseña (supabase/entrada-solo-clave.sql). Mientras tanto, entrá con tu correo.";
-    } else {
-      $("#entrada-error").textContent = "No se pudo comprobar la contraseña. Revisá la conexión.";
-    }
-    return;
+    return error(
+      err.falta
+        ? "Falta un paso en Supabase: correr supabase/entrada-solo-clave.sql en el SQL Editor (ver README)."
+        : "No se pudo comprobar la contraseña. Revisá la conexión."
+    );
   }
-  if (!lista.length) {
-    $("#entrada-error").textContent = "Esa no es la contraseña. Probá de nuevo.";
-    return;
+  if (!lista.length) return error("Esa no es la contraseña. Probá de nuevo.");
+  // La contraseña dice quién entra. Si la comparten, entra el primero de la lista
+  // (solo cambia quién firma los comentarios; las tareas se ven todas igual).
+  try {
+    await A.entrar(lista[0].email, clave);
+    await entrarCon(lista[0].email);
+  } catch (err) {
+    console.error(err);
+    error("No se pudo entrar. Probá de nuevo en un rato.");
   }
-  const q = quienGuardado();
-  const elegido = lista.length === 1 ? lista[0] : lista.find((m) => m.id === q?.id);
-  if (elegido) return entrarComo(elegido, clave);
-  elegirQuien(lista, clave);
 });
 
 async function entrarCon(email) {
@@ -225,7 +171,6 @@ async function entrarCon(email) {
   $("#app").hidden = false;
   $("#yo").textContent = yo.nombre[0];
   $("#yo").title = yo.nombre;
-  $("#filtro-otro").textContent = otro() ? `De ${otro().nombre}` : "Del otro";
   A.escuchar(alCambiarRemoto, (ok) => {
     const v = $("#vivo");
     v.classList.toggle("on", ok);
@@ -283,7 +228,7 @@ function tareaHTML(t, conProyecto = true) {
     <button class="check" data-accion="alternar" aria-label="${t.hecha ? "Marcar pendiente" : "Marcar hecha"}" aria-pressed="${t.hecha}"></button>
     <span class="t-texto">${esc(t.texto)}</span>
     ${conProyecto && p ? `<button class="t-proy" data-abrir="${p.id}">#${esc(p.id)}</button>` : ""}
-    <span class="avatar chico" title="${esc(nombreDe(t.para))}">${inicial(t.para)}</span>
+    <span class="t-quien${t.para === "ambos" ? " ambos" : ""}" title="Le corresponde a">${esc(nombreDe(t.para))}</span>
     <button class="t-borrar" data-accion="borrar-tarea" aria-label="Borrar">×</button>
   </li>`;
 }
@@ -292,15 +237,14 @@ function pintarHoy() {
   const hoy = new Date();
   $("#hoy-fecha").textContent = hoy.toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long" });
 
-  const mias = D.tareas.filter((t) => !t.hecha && (t.para === yo.id || t.para === "ambos"));
-  const altas = mias.filter((t) => t.prioridad === "alta").length;
-  $("#hoy-resumen").textContent = mias.length
-    ? `${mias.length} pendiente${mias.length > 1 ? "s" : ""} para vos${altas ? ` · ${altas} con prioridad alta` : ""}.`
-    : "Nada pendiente para vos. Buen momento para mirar los proyectos.";
+  // Se ven todas las tareas (de Axel, de Diego y de ambos); cada una dice a quién le corresponde
+  const vis = D.tareas;
+  const abiertas = vis.filter((t) => !t.hecha);
+  const altas = abiertas.filter((t) => t.prioridad === "alta").length;
+  $("#hoy-resumen").textContent = abiertas.length
+    ? `${abiertas.length} pendiente${abiertas.length > 1 ? "s" : ""}${altas ? ` · ${altas} con prioridad alta` : ""}.`
+    : "Nada pendiente. Buen momento para mirar los proyectos.";
 
-  const pasa = (t) =>
-    filtro === "todas" ? true : filtro === "ambos" ? t.para === "ambos" : filtro === "otro" ? t.para === otro()?.id : t.para === yo.id || t.para === "ambos";
-  const vis = D.tareas.filter(pasa);
   const pend = vis.filter((t) => !t.hecha).sort((a, b) => ORDEN[a.prioridad] - ORDEN[b.prioridad] || new Date(a.creado) - new Date(b.creado));
 
   $("#hoy-tareas").innerHTML = pend.length
@@ -339,14 +283,6 @@ function pintarFeed() {
         .join("")
     : `<li class="vacio">Todavía no hay movimiento.</li>`;
 }
-
-$("#filtros").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-f]");
-  if (!b) return;
-  filtro = b.dataset.f;
-  $$("#filtros [data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  pintarHoy();
-});
 
 // Alta rápida: "texto #proyecto !alta @diego"
 function interpretar(txt, proyectoFijo) {

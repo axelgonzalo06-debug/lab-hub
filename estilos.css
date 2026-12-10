@@ -84,11 +84,11 @@ select { background: var(--fondo); }
 }
 .entrada button:not(.txt):hover, .rapida button:hover { background: var(--blanco); border-color: var(--blanco); }
 /* Secundario: línea blanca */
-.comentar button, .entrada .entrada-personas button {
+.comentar button {
   background: transparent; color: var(--tinta); border: 1px solid var(--linea-fuerte);
   font: 500 .78rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: .8rem 1.2rem;
 }
-.comentar button:hover, .entrada .entrada-personas button:hover { border-color: var(--tinta); }
+.comentar button:hover { border-color: var(--tinta); }
 
 /* ---------- etiquetas de estado ---------- */
 .etiqueta {
@@ -119,8 +119,6 @@ select { background: var(--fondo); }
   font: 500 .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--suave);
 }
 .entrada label input { color: var(--tinta); font: 400 1.05rem var(--texto); letter-spacing: normal; text-transform: none; margin-top: .4rem; }
-.entrada-personas { display: flex; gap: .6rem; flex-wrap: wrap; margin: 0 0 1rem; }
-.entrada-quien { color: var(--suave); margin: 1.2rem 0 0; }
 .entrada .txt { font-size: inherit; }
 .entrada .error { margin-top: 1rem; }
 
@@ -172,14 +170,12 @@ h1, h2, h3 { margin: 0; }
 .rapida.chica input { font-size: .95rem; padding: .45rem 0; }
 .rapida.chica button { padding: .55rem .8rem; }
 
-.filtros { display: flex; gap: 0; flex-wrap: wrap; margin-bottom: 2rem; border: 1px solid var(--linea); width: fit-content; }
-.filtros button {
-  padding: .6rem .9rem; color: var(--suave); border-right: 1px solid var(--linea);
-  font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+/* A quién le corresponde cada tarea, al final de la fila */
+.t-quien {
+  flex: none; min-width: 3.6rem; text-align: right; color: var(--suave);
+  font: 500 .68rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
 }
-.filtros button:last-child { border-right: 0; }
-.filtros button:hover { color: var(--tinta); }
-.filtros button[aria-pressed="true"] { background: var(--tinta); color: var(--grafito); }
+.t-quien.ambos { color: var(--tinta); }
 
 .rotulo.r-alta { color: var(--naranja); }
 .rotulo.r-media { color: var(--tinta); }
@@ -484,6 +480,5 @@ button.mini { background: var(--grafito); color: var(--tinta); border-color: var
   .panel { padding: 1.2rem 1.2rem 3rem; }
   .ficha, .p-mas, .p-imagenes { grid-template-columns: 1fr; }
   .t-borrar { opacity: 1; }
-  .filtros { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

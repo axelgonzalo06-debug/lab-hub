@@ -45,7 +45,8 @@ const ok = (c, m) => { console.log((c ? "OK   " : "FALLA") + " " + m); if (!c) p
 
 await espera();
 ok(!d.querySelector("#entrada").hidden, "muestra la entrada");
-d.querySelector('[data-email="axel@demo"]').click();
+ok(!d.querySelector("[data-email]") && !d.querySelector('[name="email"]'), "sin correo ni selector de persona en la entrada");
+d.querySelector("#entrar-demo").click();
 await espera();
 ok(!d.querySelector("#app").hidden, "entra como Axel");
 {
@@ -54,15 +55,22 @@ ok(!d.querySelector("#app").hidden, "entra como Axel");
   ok(!ids.includes("lea") && !ids.includes("m-lab") && ids.includes("marina-goyen") && ids.includes("supia"), "cambios automáticos: sin Lea, Marina Goyen, Supia");
   ok(datos.tareas.find((t) => t.id === "tm").proyecto_id === "marina-goyen", "las tareas de M Lab pasan a Marina Goyen");
 }
-ok(d.querySelectorAll("#hoy-tareas .tarea").length === 4, "4 tareas mías+compartidas: " + d.querySelectorAll("#hoy-tareas .tarea").length);
+{
+  const pendientes = JSON.parse(w.localStorage.getItem("labhub.demo.v2")).tareas.filter((t) => !t.hecha);
+  const filas = [...d.querySelectorAll("#hoy-tareas .tarea")];
+  ok(filas.length === pendientes.length, `se ven todas las tareas (${filas.length} de ${pendientes.length})`);
+  const quienes = new Set(filas.map((li) => li.querySelector(".t-quien")?.textContent));
+  ok(["Axel", "Diego", "Ambos"].every((q) => quienes.has(q)) && [...quienes].every((q) => ["Axel", "Diego", "Ambos"].includes(q)), "cada tarea dice Axel, Diego o Ambos: " + [...quienes].join(", "));
+  ok(filas.every((li) => li.lastElementChild.previousElementSibling.classList.contains("t-quien")), "el responsable va al final de la fila");
+  ok(!d.querySelector("#filtros"), "sin el cambio Mías / Del otro");
+}
 
 d.querySelector("#rapida-texto").value = "Llamar a Lea #lea !alta @diego";
 d.querySelector("#rapida").dispatchEvent(new w.Event("submit", { cancelable: true }));
 await espera();
-d.querySelector('[data-f="todas"]').click();
 const nueva = [...d.querySelectorAll("#hoy-tareas .tarea")].find((li) => li.textContent.includes("Llamar a Lea"));
 ok(nueva && nueva.textContent.includes("#lea") && nueva.classList.contains("p-alta"), "alta rápida interpreta #proyecto !alta");
-ok(nueva && nueva.querySelector(".avatar").textContent === "D", "asigna @diego");
+ok(nueva && nueva.querySelector(".t-quien").textContent === "Diego", "asigna @diego");
 
 nueva.querySelector('[data-accion="alternar"]').click();
 await espera();
