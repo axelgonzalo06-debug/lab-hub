@@ -92,6 +92,33 @@ const CAMBIOS = [
       }
     },
   },
+  {
+    // Pedido del 10/12: Burano a Finalizadas con sus pagos, y "Historia clínica" en Próximas
+    id: "2026-12-10-solapas-y-pagos",
+    async aplicar(A, D) {
+      const b = D.proyectos.find((x) => x.id === "burano");
+      if (b) {
+        const f = b.ficha || {};
+        const cambios = {};
+        if (b.estado !== "publicado") cambios.estado = "publicado";
+        if (!f.forma_pago && !f.pagos) {
+          cambios.ficha = {
+            ...f,
+            cobro: f.cobro || "$100",
+            forma_pago: "Sin cargo",
+            pagos: "Se iba a cobrar $100 por el servicio, pero se gestionó gratis. Se le pagó $30 a Axel de comisión.",
+          };
+        }
+        if (Object.keys(cambios).length) await A.actualizar("proyectos", "burano", cambios);
+      }
+      if (!D.proyectos.some((p) => /historia\s+cl[ií]nica/i.test(p.nombre))) {
+        await A.crear("proyectos", {
+          id: "historia-clinica", nombre: "Historia clínica", cliente: "", resumen: "", estado: "proxima", prioridad: "media",
+          responsables: [], proximo_paso: "", enlaces: [], accesos: [], ficha: {}, notas: "",
+        });
+      }
+    },
+  },
 ];
 
 const CLAVE = "labhub.cambios";

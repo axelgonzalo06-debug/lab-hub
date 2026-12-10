@@ -4,9 +4,10 @@ Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comenta
 
 - **Hoy**: tus pendientes por prioridad, alta rápida (`Llamar a Lea #lea !alta @diego`) y el *movimiento*
   de los dos (comentarios, tareas nuevas y completadas).
-- **Proyectos**: tarjetas con foto automática (captura de la web + logo), estado, progreso automático (según tareas) y botones Visitar web / Ver admin. Cada proyecto abre un panel
-  editable con enlaces, tareas, comentarios, accesos (sin contraseñas) y ficha técnica (cobro, entrega, hosting…).
-- **Próximas**: lo que todavía no arrancó.
+- **Próximas / En desarrollo / Finalizadas**: tres solapas con los proyectos según su estado
+  (Próxima → Próximas; Finalizado → Finalizadas; el resto → En desarrollo). Tarjetas con foto automática (captura de la web + logo), estado, progreso automático (según tareas) y botones Visitar web / Ver admin. Cada proyecto abre un panel
+  editable con enlaces, tareas, comentarios, accesos (sin contraseñas) ficha técnica (entrega, hosting…) y una solapa **Pagos** (cobro acordado, forma de pago y detalle).
+  La forma de pago se ve al pie de cada tarjeta.
 
 Sitio estático (HTML + CSS + JS, sin build) que se publica en GitHub Pages. Los datos viven en
 **Supabase** (Postgres + login + tiempo real, plan gratis).

@@ -291,6 +291,14 @@ li:hover > .t-borrar, li:hover .t-borrar, .t-borrar:focus-visible { opacity: 1; 
 .boton.contorno:hover { border-color: var(--tinta); }
 .boton.apagado { opacity: .25; cursor: default; pointer-events: none; }
 
+/* Forma de pago, al pie de cada tarjeta */
+.t-pago {
+  display: flex; justify-content: space-between; gap: 1rem; margin: 1rem 0 0; padding-top: .8rem;
+  border-top: 1px solid var(--linea); font-size: .85rem; color: var(--tinta);
+}
+.t-pago span { font: 500 .66rem/1.6 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); white-space: nowrap; }
+.t-pago em { font-style: normal; color: var(--gris-tinta); }
+
 .nuevo { display: block; margin-top: 2rem; padding: 0; }
 .nuevo input { max-width: 340px; border-bottom: 1px dashed var(--linea-fuerte); }
 .nuevo input:focus { border-color: var(--naranja); border-bottom-style: solid; }
@@ -417,7 +425,8 @@ button.mini { background: var(--grafito); color: var(--tinta); border-color: var
 }
 @media (max-width: 640px) {
   .barra { gap: 1rem; flex-wrap: wrap; }
-  .nav { order: 3; width: 100%; }
+  .nav { order: 3; width: 100%; gap: 1.1rem; overflow-x: auto; }
+  .nav a { white-space: nowrap; }
   .panel { padding: 1.2rem 1.2rem 3rem; }
   .ficha, .p-mas, .p-imagenes { grid-template-columns: 1fr; }
   .t-borrar { opacity: 1; }
