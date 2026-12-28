@@ -43,14 +43,14 @@ Desde ahí, **cada cambio que se mergea a `main` se publica solo**.
 ## 4. Dominio hub.innis.digital
 
 - `hub.innis.digital` es la dirección del hub. En Vercel está en el proyecto **lab-hub** › **Settings › Domains**.
-- `hub.hostup.uy`, la dirección anterior, queda en el mismo lugar y **redirige** a la nueva.
+- `hub.hostup.uy`, la dirección anterior, se sacó del proyecto el 28/12/2026 y ya no abre el hub.
 - innis.digital y hostup.uy están en esa misma cuenta y Vercel maneja su DNS: no hay registros para crear.
 - La web de Innis (`innis.digital` y `www.innis.digital`) es otro proyecto, **innis-web**. No tocar esos dominios
   desde lab-hub.
 - La sesión se guarda por dirección: al entrar por primera vez en una nueva hay que volver a poner la contraseña.
 
-Para cambiar de dirección otra vez: **Add Domain** con la nueva, probarla, y recién ahí editar la anterior
-(**Edit › Redirect to**) para que apunte a la nueva.
+Para cambiar de dirección otra vez: **Add Domain** con la nueva, probarla, y recién ahí sacar la
+anterior o hacer que redirija a la nueva (**Edit › Redirect to**).
 
 ## 5. Después
 
