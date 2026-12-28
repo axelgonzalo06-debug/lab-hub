@@ -1,5 +1,5 @@
 /* ============================================================
-   LAB HUB · estilos según el Manual de marca LAB v2 (07/12/2026)
+   INNIS HUB · estilos según el Manual de marca Innis v1 (28/12/2026)
    - Grafito y blanco hacen el 90 %. El naranja, el 10 %: logo, nivel,
      etiquetas que esperan una decisión y un solo botón por pantalla.
    - Naranja sobre grafito se lee bien; sobre blanco/niebla nunca va en texto.
@@ -11,7 +11,7 @@
   --grafito: #333333;          /* fondo de marca */
   --hondo: #1e1e1e;            /* grafito profundo */
   --blanco: #ffffff;
-  --naranja: #f29045;          /* el color de LAB */
+  --naranja: #f29045;          /* el acento de la marca */
   --niebla: #eef1f4;
   --gris-plano: #b9bec4;
   --gris-tinta: #5e646b;
@@ -102,7 +102,7 @@ select { background: var(--fondo); }
 
 /* ---------- marca ---------- */
 .marca { display: inline-flex; align-items: center; gap: .8rem; text-decoration: none; }
-.marca img { height: 26px; width: auto; display: block; }
+.marca img { height: 28px; width: auto; display: block; }
 .marca span {
   font: 500 .72rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--suave);
   padding-left: .8rem; border-left: 1px solid var(--linea-fuerte); height: 26px; display: inline-flex; align-items: center;
@@ -111,7 +111,7 @@ select { background: var(--fondo); }
 /* ---------- entrada ---------- */
 .entrada { min-height: 100vh; display: grid; place-items: center; padding: 3rem 1.5rem; }
 .entrada-caja { width: min(380px, 100%); }
-.marca-grande { display: block; width: 168px; height: auto; margin: 0 0 3rem; }
+.marca-grande { display: block; width: 200px; height: auto; margin: 0 0 3rem; }
 .entrada-titulo { font: 600 2.4rem/1.1 var(--titulo); margin: 0; }
 .entrada-bajada { font: 300 1.1rem/1.3 var(--titulo); color: var(--suave); margin: .4rem 0 2.2rem; }
 .entrada label {
@@ -474,7 +474,11 @@ button.mini { background: var(--grafito); color: var(--tinta); border-color: var
   .movimiento { border-left: 0; padding-left: 0; border-top: 1px solid var(--linea); padding-top: 1.6rem; position: static; }
 }
 @media (max-width: 640px) {
-  .barra { gap: 1rem; flex-wrap: wrap; }
+  .barra { gap: 1rem .8rem; flex-wrap: wrap; }
+  .barra-der { gap: .8rem; }
+  .marca { gap: .6rem; }
+  .marca img { height: 24px; }   /* 105 px de ancho: el mínimo del manual es 100 */
+  .marca span { padding-left: .6rem; }
   .nav { order: 3; width: 100%; gap: 1.1rem; overflow-x: auto; }
   .nav a { white-space: nowrap; }
   .panel { padding: 1.2rem 1.2rem 3rem; }

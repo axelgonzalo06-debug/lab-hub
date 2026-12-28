@@ -1,4 +1,4 @@
-// LAB HUB · interfaz
+// INNIS HUB · interfaz
 import { crearAlmacen } from "./almacen.js";
 import { aplicarCambios } from "./cambios.js";
 
@@ -606,7 +606,7 @@ function pintarPanelListas(p) {
         (a, i) => `<tr data-i="${i}">
         <td><input data-acceso="servicio" value="${esc(a.servicio)}" aria-label="Servicio"></td>
         <td><input data-acceso="usuario" value="${esc(a.usuario)}" aria-label="Usuario"></td>
-        <td><input data-acceso="donde" value="${esc(a.donde)}" placeholder="ej.: Bitwarden › LAB" aria-label="Dónde está la clave"></td>
+        <td><input data-acceso="donde" value="${esc(a.donde)}" placeholder="ej.: Bitwarden › Innis" aria-label="Dónde está la clave"></td>
         <td><button class="t-borrar" data-accion="borrar-acceso" aria-label="Quitar">×</button></td></tr>`
       )
       .join("")}</tbody></table><button class="txt" data-accion="nuevo-acceso">+ Agregar acceso</button>`;
