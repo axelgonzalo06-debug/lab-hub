@@ -1,6 +1,6 @@
-# LAB Hub
+# Innis Hub
 
-Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comentarios, **en tiempo real**.
+Panel interno de Innis (antes LAB) para Axel y Diego: proyectos, prioridades, tareas y comentarios, **en tiempo real**.
 
 - **Hoy**: todas las tareas pendientes (de Axel, de Diego y de ambos) por prioridad, cada una con a quién le
   corresponde al final de la fila; alta rápida (`Llamar a Lea #lea !alta @diego`) y el *movimiento*
@@ -10,7 +10,7 @@ Panel interno de LAB para Axel y Diego: proyectos, prioridades, tareas y comenta
   editable con enlaces, tareas, comentarios, accesos (sin contraseñas) ficha técnica (entrega, hosting…) y una solapa **Pagos** (cobro acordado, control de pago y detalle).
   El control de pago se ve al pie de cada tarjeta.
 
-Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** (cuenta de LAB, vía GitHub Action) en `hub.hostup.uy`
+Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** (cuenta de Innis, vía GitHub Action) en `hub.hostup.uy`
 (pasos en [docs/vercel.md](docs/vercel.md)). Los datos viven en
 **Supabase** (Postgres + login + tiempo real, plan gratis).
 
@@ -37,10 +37,14 @@ sin contraseña, y los datos quedan en ese navegador. Abrilo en dos pestañas pa
 
 ## Marca
 
-El diseño sigue el **Manual de marca LAB v2** (07/12/2026): grafito y blanco con el naranja `#F29045` solo para
-el logo, el nivel, las etiquetas que esperan un OK y un botón por pantalla; Montserrat para títulos, IBM Plex Sans
-para texto e IBM Plex Mono para datos y etiquetas; línea fina, sin esquinas redondeadas ni sombras. Los logos en
-vector están en `img/lab/` (principal, compacto y favicon), sacados del manual.
+El logo y el nombre siguen el **Manual de marca Innis v1** (28/12/2026): grafito y blanco con el naranja `#F29045` solo
+para el logo, el nivel, las etiquetas que esperan un OK y un botón por pantalla; Montserrat para títulos e IBM Plex Sans
+para texto; línea fina, sin esquinas redondeadas ni sombras. Los logos en vector están en `img/innis/` (vertical con
+eslogan, horizontal solo nombre y favicon), sacados del manual. No se reescribe el nombre: se usa el archivo.
+
+Quedan de la marca anterior, a definir: IBM Plex Mono en etiquetas y botones (el manual nuevo pide Sora 600) y la
+cuadrícula de fondo (el manual nuevo usa la doble N repetida). "Lab Hub" sigue siendo el nombre técnico del repositorio,
+del proyecto de Vercel y del conector de Claude.
 
 ## Estructura
 
