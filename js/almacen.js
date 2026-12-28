@@ -74,6 +74,21 @@ async function almacenVivo() {
       const lista = falla(await sb.storage.from("proyectos").list(proyectoId));
       if (lista?.length) falla(await sb.storage.from("proyectos").remove(lista.map((f) => `${proyectoId}/${f.name}`)));
     },
+    // Código de los sitios (.zip) en el espacio "codigos": PRIVADO, solo miembros con sesión iniciada
+    async subirCodigo(archivo, proyectoId) {
+      const ruta = `${proyectoId}/${Date.now()}.zip`;
+      const r = await sb.storage.from("codigos").upload(ruta, archivo, { contentType: "application/zip" });
+      if (r.error && /bucket not found/i.test(r.error.message)) throw new Error("falta un paso en Supabase: correr supabase/codigo.sql en el SQL Editor.");
+      falla(r);
+      return ruta;
+    },
+    // Enlace de descarga que vence al minuto
+    async enlaceCodigo(ruta, nombre) {
+      return falla(await sb.storage.from("codigos").createSignedUrl(ruta, 60, { download: nombre })).signedUrl;
+    },
+    async borrarCodigo(rutas) {
+      if (rutas.length) falla(await sb.storage.from("codigos").remove(rutas));
+    },
     // cb(tabla, evento, fila) en cada cambio; estado(true/false) según la conexión
     escuchar(cb, estado) {
       canal = sb.channel("lab-hub");
@@ -117,6 +132,7 @@ function almacenDemo() {
     oyente && oyente(tabla, evento, fila);
     aviso && aviso.postMessage({ tabla, evento, fila });
   };
+  const codigos = new Map(); // los .zip de la demo duran hasta recargar la página
   let oyente = null;
   let usuario = JSON.parse(sessionStorage.getItem("labhub.demo.usuario") || "null");
 
@@ -169,6 +185,18 @@ function almacenDemo() {
       });
     },
     async borrarImagenes() {},
+    async subirCodigo(archivo, proyectoId) {
+      const ruta = `${proyectoId}/${uid()}.zip`;
+      codigos.set(ruta, archivo);
+      return ruta;
+    },
+    async enlaceCodigo(ruta) {
+      if (!codigos.has(ruta)) throw new Error("en la demo el código dura hasta recargar la página.");
+      return URL.createObjectURL(codigos.get(ruta));
+    },
+    async borrarCodigo(rutas) {
+      rutas.forEach((r) => codigos.delete(r));
+    },
     escuchar(cb, estado) {
       oyente = null; // los cambios propios ya se pintan al hacerlos
       aviso && (aviso.onmessage = (e) => cb(e.data.tabla, e.data.evento, e.data.fila));

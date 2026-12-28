@@ -1,6 +1,7 @@
 // INNIS HUB · interfaz
 import { crearAlmacen } from "./almacen.js";
 import { aplicarCambios } from "./cambios.js";
+import { limpiarZip, pesoDe } from "./codigo.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -68,6 +69,19 @@ function avisar(msg) {
   t.classList.add("ver");
   clearTimeout(avisar.t);
   avisar.t = setTimeout(() => t.classList.remove("ver"), 3200);
+}
+
+// Primer toque: pide confirmación en el botón. Segundo toque (dentro de 5 s): devuelve true
+function confirmado(boton, pregunta) {
+  if (boton.dataset.armado) return true;
+  const texto = boton.textContent;
+  boton.dataset.armado = "1";
+  boton.textContent = pregunta;
+  setTimeout(() => {
+    delete boton.dataset.armado;
+    boton.textContent = texto;
+  }, 5000);
+  return false;
 }
 
 async function seguro(fn) {
@@ -403,6 +417,66 @@ function adminDe(p) {
   return p.admin || (p.enlaces || []).find((e) => /admin/i.test(e.nombre + e.url))?.url || "";
 }
 
+// ---------------------------------------------------------------- código del sitio
+// En ficha.codigos, de la más nueva a la más vieja: [{ ruta, peso, subido, por, claves }]
+const VERSIONES_CODIGO = 3;
+const codigosDe = (p) => p.ficha?.codigos || [];
+const fechaDe = (f) => new Date(f).toLocaleDateString("es-UY", { day: "numeric", month: "short", year: "numeric" });
+
+async function subirCodigo(id, original) {
+  if (!/\.zip$/i.test(original.name)) return avisar("Tiene que ser un archivo .zip.");
+  avisar("Revisando y subiendo el código…");
+  await seguro(async () => {
+    const { archivo, claves } = await limpiarZip(original);
+    const ruta = await A.subirCodigo(archivo, id);
+    try {
+      // La ficha se vuelve a leer: pudo cambiar mientras subía
+      const p = (await A.cargar()).proyectos.find((x) => x.id === id);
+      if (!p) throw new Error("el proyecto ya no existe.");
+      const todas = [{ ruta, peso: archivo.size, subido: new Date().toISOString(), por: yo.id, claves }, ...codigosDe(p)];
+      await A.actualizar("proyectos", id, { ficha: { ...(p.ficha || {}), codigos: todas.slice(0, VERSIONES_CODIGO) } });
+      await A.borrarCodigo(todas.slice(VERSIONES_CODIGO).map((c) => c.ruta)).catch(console.warn);
+    } catch (e) {
+      await A.borrarCodigo([ruta]).catch(console.warn);
+      throw e;
+    }
+    avisar(claves.length ? `Código subido, sin ${claves.length === 1 ? "el archivo" : "los archivos"} de claves.` : "Código subido.");
+  });
+}
+
+async function descargarCodigo(id, ruta) {
+  const c = codigosDe(proyecto(id)).find((x) => x.ruta === ruta);
+  if (!c) return avisar("Esa versión ya no está.");
+  try {
+    const nombre = `${id}-codigo-${c.subido.slice(0, 10)}.zip`;
+    const a = document.createElement("a");
+    a.href = await A.enlaceCodigo(ruta, nombre);
+    a.download = nombre;
+    a.click();
+  } catch (e) {
+    console.warn(e);
+    avisar("No se pudo descargar: " + e.message);
+  }
+}
+
+function codigoHTML(p) {
+  const cs = codigosDe(p);
+  return `
+    <section class="p-bloque p-codigo"><h3 class="rotulo">Código del sitio</h3>
+      ${cs.length ? `<ul>${cs
+        .map(
+          (c, i) => `<li>
+        <div><b>${i ? "Anterior" : "Última versión"}</b> · ${fechaDe(c.subido)} · ${esc(nombreDe(c.por))} · ${pesoDe(c.peso)}
+          ${c.claves?.length ? `<p class="suave chico">Va sin claves. Se sacó: ${esc(c.claves.join(", "))}</p>` : ""}</div>
+        <button class="mini" data-accion="descargar-codigo" data-id="${p.id}" data-ruta="${esc(c.ruta)}">Descargar</button>
+        <button class="mini" data-accion="quitar-codigo" data-ruta="${esc(c.ruta)}">Quitar</button></li>`
+        )
+        .join("")}</ul>` : `<p class="vacio">Todavía no se subió.</p>`}
+      <label class="mini">${cs.length ? "Subir versión nueva" : "Subir .zip"}<input type="file" accept=".zip,application/zip" data-codigo hidden></label>
+      <p class="suave chico">Quedan guardadas las últimas ${VERSIONES_CODIGO}. Los archivos .env y node_modules se sacan solos.</p>
+    </section>`;
+}
+
 function tarjetaHTML(p) {
   const prog = Math.max(0, Math.min(100, progresoDe(p)));
   const web = webDe(p);
@@ -429,6 +503,7 @@ function tarjetaHTML(p) {
       <div class="t-botones">
         ${web ? `<a class="boton solido" href="${esc(web)}" target="_blank" rel="noopener">Visitar web</a>` : `<span class="boton solido apagado">Visitar web</span>`}
         ${admin ? `<a class="boton contorno" href="${esc(admin)}" target="_blank" rel="noopener">Ver admin</a>` : `<span class="boton contorno apagado">Ver admin</span>`}
+        ${codigosDe(p).length ? `<button class="boton contorno ancho" data-accion="descargar-codigo" data-id="${p.id}" data-ruta="${esc(codigosDe(p)[0].ruta)}">Descargar código</button>` : `<span class="boton contorno ancho apagado">Descargar código</span>`}
       </div>
       <p class="t-pago"><span>Control de pago</span>${p.ficha?.forma_pago ? esc(p.ficha.forma_pago) : `<em>Sin definir</em>`}</p>
     </div>
@@ -543,6 +618,8 @@ function pintarPanel(completo) {
       </form>
     </section>
 
+    ${codigoHTML(p)}
+
     <details class="p-bloque p-pagos"><summary class="rotulo">Pagos</summary>
       <div class="ficha">${PAGOS.map(([k, n]) => `<label>${n}<input data-ficha="${k}" value="${esc(p.ficha?.[k] || "")}" placeholder="${k === "cobro" ? "ej.: $100" : "ej.: transferencia, efectivo…"}"></label>`).join("")}</div>
       <label>Detalle de pagos<textarea data-ficha="pagos" rows="3" placeholder="Qué se cobró, cuándo, comisiones…">${esc(p.ficha?.pagos || "")}</textarea></label>
@@ -564,7 +641,7 @@ function pintarPanel(completo) {
       <label class="p-notas">Notas<textarea data-campo="notas" rows="2">${esc(p.notas)}</textarea></label>
       <div class="p-peligro">
         <button class="eliminar" data-accion="eliminar-proyecto">Eliminar proyecto</button>
-        <span class="suave chico">Borra el proyecto, sus comentarios e imágenes. Las tareas quedan sin proyecto.</span>
+        <span class="suave chico">Borra el proyecto, sus comentarios, imágenes y código. Las tareas quedan sin proyecto.</span>
       </div>
     </details>
 
@@ -616,6 +693,11 @@ function pintarPanelListas(p) {
 $("#panel").addEventListener("change", (e) => {
   const p = proyecto(abierto);
   const el = e.target;
+  if ("codigo" in el.dataset) {
+    const archivo = el.files?.[0];
+    el.value = ""; // así se puede volver a elegir el mismo archivo
+    return archivo && subirCodigo(p.id, archivo);
+  }
   if (el.dataset.subir) {
     const archivo = el.files?.[0];
     if (!archivo) return;
@@ -706,24 +788,27 @@ document.addEventListener("click", (e) => {
         return seguro(() => A.actualizar("proyectos", p.id, { enlaces: p.enlaces.filter((_, i) => i !== +acc.dataset.i) }));
       case "nuevo-acceso":
         return seguro(() => A.actualizar("proyectos", p.id, { accesos: [...(p.accesos || []), { servicio: "", usuario: "", donde: "" }] }));
+      case "descargar-codigo":
+        return descargarCodigo(acc.dataset.id, acc.dataset.ruta);
+      case "quitar-codigo": {
+        if (!confirmado(acc, "¿Seguro?")) return;
+        const { ruta } = acc.dataset;
+        return seguro(async () => {
+          await A.actualizar("proyectos", p.id, { ficha: { ...p.ficha, codigos: codigosDe(p).filter((c) => c.ruta !== ruta) } });
+          await A.borrarCodigo([ruta]);
+        });
+      }
       case "quitar-img":
         return seguro(() => A.actualizar("proyectos", p.id, { [acc.dataset.img]: "" }));
       case "eliminar-proyecto": {
-        // Dos toques: el primero pide confirmación
-        if (!acc.dataset.armado) {
-          acc.dataset.armado = "1";
-          acc.textContent = "¿Seguro? Tocá de nuevo para eliminar";
-          setTimeout(() => {
-            delete acc.dataset.armado;
-            acc.textContent = "Eliminar proyecto";
-          }, 5000);
-          return;
-        }
+        if (!confirmado(acc, "¿Seguro? Tocá de nuevo para eliminar")) return;
         const id = p.id;
+        const codigos = codigosDe(p).map((c) => c.ruta);
         cerrar();
         return seguro(async () => {
           await A.borrar("proyectos", id);
           await A.borrarImagenes(id).catch(() => {});
+          await A.borrarCodigo(codigos).catch(() => {});
           avisar(`Proyecto eliminado: ${p.nombre}`);
         });
       }

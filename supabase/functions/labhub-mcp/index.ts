@@ -353,11 +353,13 @@ const herramientas: Record<string, { def: any; correr: (a: any) => Promise<strin
       if (!p) throw new ErrorUsuario(`Para eliminar hace falta el id o el nombre exacto. "${a.proyecto}" no coincide con ninguno; mirá hub_resumen.`);
       const { error } = await db.from("proyectos").delete().eq("id", p.id);
       if (error) throw error;
-      // Imágenes subidas (espacio "proyectos", carpeta = id del proyecto); si falla no importa
-      try {
-        const { data } = await db.storage.from("proyectos").list(p.id);
-        if (data?.length) await db.storage.from("proyectos").remove(data.map((f) => `${p.id}/${f.name}`));
-      } catch { /* sin imágenes */ }
+      // Imágenes y código subidos (carpeta = id del proyecto); si falla no importa
+      for (const espacio of ["proyectos", "codigos"]) {
+        try {
+          const { data } = await db.storage.from(espacio).list(p.id);
+          if (data?.length) await db.storage.from(espacio).remove(data.map((f) => `${p.id}/${f.name}`));
+        } catch { /* sin archivos */ }
+      }
       return `Proyecto eliminado: ${p.nombre} (id ${p.id}).`;
     },
   },
