@@ -14,6 +14,7 @@ const SUPABASE_URL = "", SUPABASE_ANON_KEY = ""; // la prueba siempre corre en m
 const semilla = (() => { ${sinModulos(leer("js/semilla.js"))}; return { miembros, proyectos, tareas }; })();
 ${sinModulos(leer("js/almacen.js"))}
 ${sinModulos(leer("js/cambios.js"))}
+${sinModulos(leer("js/codigo.js"))}
 ${sinModulos(leer("js/app.js"))}
 `;
 
@@ -161,6 +162,53 @@ ok(P.querySelector(".p-avance span").textContent.includes("1 de 1"), "el panel m
   await espera();
   ok(!JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.some((x) => x.id === "burano"), "eliminar proyecto");
   ok(P.hidden && !d.querySelector('.tarjeta[data-abrir="burano"]'), "desaparece de la grilla");
+}
+
+// Código del sitio: subir, descargar, versiones y quitar
+{
+  const { zipDe, nombresDe } = await import("./zip.mjs");
+  const { limpiarZip } = await import(raiz + "js/codigo.js");
+  const datos = zipDe({ "sitio/": "", "sitio/index.html": "<h1>hola</h1>", "sitio/.env": "CLAVE=1", "sitio/.env.example": "CLAVE=", "sitio/node_modules/x/i.js": "x", "sitio/js/app.js": "let a" });
+  const limpio = await limpiarZip(new Blob([datos]));
+  ok(limpio.claves.join() === "sitio/.env" && limpio.cantidad === 3, "el .zip queda sin claves ni node_modules");
+  ok(nombresDe(new Uint8Array(await limpio.archivo.arrayBuffer())) === "sitio/,sitio/index.html,sitio/.env.example,sitio/js/app.js", "el .zip rearmado conserva el resto");
+  ok(await limpiarZip(new Blob(["no es un zip, pero tiene largo suficiente"])).then(() => false, (e) => e.message.includes("no se pudo leer")), "rechaza lo que no es .zip");
+
+  // jsdom no trae Blob.arrayBuffer ni createObjectURL
+  const leerBlob = (b) => new Promise((r) => { const f = new w.FileReader(); f.onload = () => r(f.result); f.readAsArrayBuffer(b); });
+  w.Blob.prototype.arrayBuffer ||= function () { return leerBlob(this); };
+  w.TextDecoder ||= TextDecoder;
+  let bajado = null;
+  w.URL.createObjectURL = () => "blob:prueba";
+  w.HTMLAnchorElement.prototype.click = function () { bajado = this.download; };
+  const radar = () => JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.find((x) => x.id === "radar");
+  const tarjeta = () => d.querySelector('#indice [data-abrir="radar"]');
+  ok(tarjeta().querySelector(".boton.ancho.apagado"), "sin código, el botón queda apagado");
+  tarjeta().querySelector(".t-desc").click();
+  await espera();
+  const subir = async (nombre) => {
+    const input = P.querySelector("[data-codigo]");
+    Object.defineProperty(input, "files", { value: [new w.File([w.Uint8Array.from(datos)], nombre)], configurable: true });
+    input.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await espera(150);
+  };
+  await subir("sitio.rar");
+  ok(!radar().ficha.codigos, "solo acepta .zip");
+  const cobro = radar().ficha.cobro;
+  await subir("sitio.zip");
+  ok(radar().ficha.codigos?.length === 1 && radar().ficha.cobro === cobro, "sube el código sin tocar el resto de la ficha");
+  ok(P.querySelector(".p-codigo").textContent.includes("Se sacó: sitio/.env"), "el panel dice qué se sacó");
+  tarjeta().querySelector('[data-accion="descargar-codigo"]').click();
+  await espera();
+  ok(/^radar-codigo-\d{4}-\d\d-\d\d\.zip$/.test(bajado), "descarga desde la tarjeta: " + bajado);
+  for (let i = 0; i < 3; i++) await subir("sitio.zip");
+  ok(radar().ficha.codigos.length === 3, "guarda las últimas 3 versiones");
+  const quitar = () => P.querySelector('[data-accion="quitar-codigo"]');
+  quitar().click();
+  ok(radar().ficha.codigos.length === 3 && quitar().textContent === "¿Seguro?", "quitar pide confirmación");
+  quitar().click();
+  await espera();
+  ok(radar().ficha.codigos.length === 2, "quita una versión");
 }
 
 d.querySelector("#nuevo-proyecto input").value = "Café Tostado";

@@ -10,6 +10,13 @@ Panel interno de Innis (antes LAB) para Axel y Diego: proyectos, prioridades, ta
   editable con enlaces, tareas, comentarios, accesos (sin contraseñas) ficha técnica (entrega, hosting…) y una solapa **Pagos** (cobro acordado, control de pago y detalle).
   El control de pago se ve al pie de cada tarjeta.
 
+- **Código del sitio**: en el panel de cada proyecto se sube el `.zip` y en la tarjeta queda el botón *Descargar código*,
+  para que Axel o Diego lo editen con su Claude y suban la versión nueva (se guardan las últimas 3, hasta 50 MB cada una).
+  Antes de subir, el navegador saca del `.zip` los archivos de claves (`.env`, certificados) y el relleno
+  (`node_modules`, `.git`…). No revisa el contenido: una clave escrita dentro del código no se detecta.
+  Bajar el código no publica nada: para publicar hace falta el acceso al hosting o al repositorio del sitio.
+  Necesita `supabase/codigo.sql` corrido una vez.
+
 Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** (cuenta de Innis, vía GitHub Action) en `hub.hostup.uy`
 (pasos en [docs/vercel.md](docs/vercel.md)). Los datos viven en
 **Supabase** (Postgres + login + tiempo real, plan gratis).
@@ -53,11 +60,12 @@ del proyecto de Vercel y del conector de Claude.
 | `index.html`, `estilos.css` | Pantallas y diseño. Los colores están en variables al principio de `estilos.css`. |
 | `js/app.js` | La interfaz. |
 | `js/almacen.js` | Datos: Supabase (vivo) o este navegador (demo), con la misma interfaz. |
+| `js/codigo.js` | Revisa y limpia el `.zip` del código de un sitio antes de subirlo. |
 | `js/cambios.js` | Cambios de datos (sumar, renombrar o sacar proyectos) que se aplican solos en la base al entrar. |
 | `sw.js` | Evita la caché: siempre se carga la última versión del sitio. |
 | `js/semilla.js` | Solo para el modo demo y `datos-iniciales.sql`. Los proyectos reales viven en Supabase y se editan desde el hub (incluidos banner, logo y eliminar). |
 | `supabase/functions/labhub-mcp/` | Conector MCP para que Claude actualice el hub solo. Ver [docs/conector-claude.md](docs/conector-claude.md). |
-| `supabase/` | Esquema, permisos, imágenes (`imagenes.sql`: espacio "proyectos" en Storage) y datos iniciales. `npm run semilla` regenera los datos desde `js/semilla.js`. |
+| `supabase/` | Esquema, permisos, imágenes (`imagenes.sql`: espacio "proyectos" en Storage), código de los sitios (`codigo.sql`: espacio privado "codigos") y datos iniciales. `npm run semilla` regenera los datos desde `js/semilla.js`. |
 | `pruebas/humo.mjs` | Recorre el hub en modo demo. `npm install && npm test`. |
 
 **Accesos:** nunca se guardan contraseñas en el hub. Se anota el servicio, el usuario y dónde está la clave
