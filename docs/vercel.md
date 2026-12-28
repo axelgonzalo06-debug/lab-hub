@@ -1,7 +1,7 @@
 # Publicar el hub en Vercel con dominio propio
 
 El hub es un sitio estático (sin build). Se publica en la cuenta de Vercel de LAB (**diegocovucci-9983's projects**,
-donde ya está hostup.uy) con una **GitHub Action** (`.github/workflows/vercel.yml`): cada cambio en `main` se sube
+donde ya están hostup.uy e innis.digital) con una **GitHub Action** (`.github/workflows/vercel.yml`): cada cambio en `main` se sube
 solo. Se hace así porque esa cuenta de Vercel está atada al GitHub de Diego y no ve este repositorio.
 
 ## 1. Antes: entrada solo con contraseña (obligatorio)
@@ -40,18 +40,21 @@ En GitHub › repo `lab-hub` › **Settings › Secrets and variables › Action
 
 Desde ahí, **cada cambio que se mergea a `main` se publica solo**.
 
-## 4. Dominio hub.hostup.uy
+## 4. Dominio hub.innis.digital
 
-1. En Vercel › proyecto **lab-hub** › **Settings › Domains › Add Domain**: `hub.hostup.uy` › **Add**
-   (si pregunta, elegir que apunte a *Production*).
-2. Como hostup.uy ya está en esa misma cuenta, si su DNS lo maneja Vercel queda listo solo. Si no, Vercel muestra
-   un registro **CNAME** (`hub` → el valor que indica Vercel): crearlo donde se administra el DNS de hostup.uy
-   (en Cloudflare, con la nube en gris / *DNS only*).
-3. Cuando diga **Valid Configuration**, el HTTPS se genera solo (minutos, a veces unas horas).
+- `hub.innis.digital` es la dirección del hub. En Vercel está en el proyecto **lab-hub** › **Settings › Domains**.
+- `hub.hostup.uy`, la dirección anterior, queda en el mismo lugar y **redirige** a la nueva.
+- innis.digital y hostup.uy están en esa misma cuenta y Vercel maneja su DNS: no hay registros para crear.
+- La web de Innis (`innis.digital` y `www.innis.digital`) es otro proyecto, **innis-web**. No tocar esos dominios
+  desde lab-hub.
+- La sesión se guarda por dirección: al entrar por primera vez en una nueva hay que volver a poner la contraseña.
+
+Para cambiar de dirección otra vez: **Add Domain** con la nueva, probarla, y recién ahí editar la anterior
+(**Edit › Redirect to**) para que apunte a la nueva.
 
 ## 5. Después
 
-- **Supabase** (opcional, prolijo): **Authentication › URL Configuration › Site URL** = `https://hub.hostup.uy`.
+- **Supabase** (opcional, prolijo): **Authentication › URL Configuration › Site URL** = `https://hub.innis.digital`.
   La entrada con contraseña no lo necesita, pero deja todo apuntando al dominio nuevo.
 - **GitHub Pages**: cuando el dominio nuevo ande, apagarlo para que no queden dos copias:
   GitHub › repo `lab-hub` › **Settings › Pages** › *Source*: **None** (o *Unpublish site*).

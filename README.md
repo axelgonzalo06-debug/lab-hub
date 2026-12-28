@@ -17,7 +17,7 @@ Panel interno de Innis (antes LAB) para Axel y Diego: proyectos, prioridades, ta
   Bajar el código no publica nada: para publicar hace falta el acceso al hosting o al repositorio del sitio.
   Necesita `supabase/codigo.sql` corrido una vez.
 
-Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** (cuenta de Innis, vía GitHub Action) en `hub.hostup.uy`
+Sitio estático (HTML + CSS + JS, sin build) que se publica en **Vercel** (cuenta de Innis, vía GitHub Action) en `hub.innis.digital`
 (pasos en [docs/vercel.md](docs/vercel.md)). Los datos viven en
 **Supabase** (Postgres + login + tiempo real, plan gratis).
 
