@@ -423,9 +423,31 @@ const VERSIONES_CODIGO = 3;
 const codigosDe = (p) => p.ficha?.codigos || [];
 const fechaDe = (f) => new Date(f).toLocaleDateString("es-UY", { day: "numeric", month: "short", year: "numeric" });
 
+// Un solo selector de archivo, fuera de las tarjetas: así no se pierde si la pantalla se repinta mientras se elige
+const selectorZip = document.createElement("input");
+selectorZip.type = "file";
+selectorZip.accept = ".zip,application/zip";
+selectorZip.hidden = true;
+selectorZip.id = "selector-zip";
+document.body.append(selectorZip);
+selectorZip.addEventListener("change", () => {
+  const archivo = selectorZip.files?.[0];
+  selectorZip.value = ""; // así se puede volver a elegir el mismo archivo
+  if (archivo) subirCodigo(selectorZip.dataset.id, archivo);
+});
+
+const subiendo = new Set(); // proyectos con una subida en curso
+function botonSubirHTML(p, clase) {
+  if (subiendo.has(p.id)) return `<span class="${clase} apagado">Subiendo…</span>`;
+  return `<button class="${clase}" data-accion="subir-codigo" data-id="${p.id}">${codigosDe(p).length ? "Reemplazar código" : "Subir código"}</button>`;
+}
+
 async function subirCodigo(id, original) {
   if (!/\.zip$/i.test(original.name)) return avisar("Tiene que ser un archivo .zip.");
+  if (subiendo.has(id)) return;
   avisar("Revisando y subiendo el código…");
+  subiendo.add(id);
+  pintar();
   await seguro(async () => {
     const { archivo, claves } = await limpiarZip(original);
     const ruta = await A.subirCodigo(archivo, id);
@@ -440,8 +462,10 @@ async function subirCodigo(id, original) {
       await A.borrarCodigo([ruta]).catch(console.warn);
       throw e;
     }
+    subiendo.delete(id);
     avisar(claves.length ? `Código subido, sin ${claves.length === 1 ? "el archivo" : "los archivos"} de claves.` : "Código subido.");
   });
+  if (subiendo.delete(id)) pintar(); // si falló, vuelve el botón
 }
 
 async function descargarCodigo(id, ruta) {
@@ -472,8 +496,8 @@ function codigoHTML(p) {
         <button class="mini" data-accion="quitar-codigo" data-ruta="${esc(c.ruta)}">Quitar</button></li>`
         )
         .join("")}</ul>` : `<p class="vacio">Todavía no se subió.</p>`}
-      <label class="mini">${cs.length ? "Subir versión nueva" : "Subir .zip"}<input type="file" accept=".zip,application/zip" data-codigo hidden></label>
-      <p class="suave chico">Quedan guardadas las últimas ${VERSIONES_CODIGO}. Los archivos .env y node_modules se sacan solos.</p>
+      ${botonSubirHTML(p, "mini lleno")}
+      <p class="suave chico">Se sube en .zip. Al reemplazar, la versión anterior queda guardada (hasta ${VERSIONES_CODIGO}). Los archivos .env y node_modules se sacan solos.</p>
     </section>`;
 }
 
@@ -503,7 +527,8 @@ function tarjetaHTML(p) {
       <div class="t-botones">
         ${web ? `<a class="boton solido" href="${esc(web)}" target="_blank" rel="noopener">Visitar web</a>` : `<span class="boton solido apagado">Visitar web</span>`}
         ${admin ? `<a class="boton contorno" href="${esc(admin)}" target="_blank" rel="noopener">Ver admin</a>` : `<span class="boton contorno apagado">Ver admin</span>`}
-        ${codigosDe(p).length ? `<button class="boton contorno ancho" data-accion="descargar-codigo" data-id="${p.id}" data-ruta="${esc(codigosDe(p)[0].ruta)}">Descargar código</button>` : `<span class="boton contorno ancho apagado">Descargar código</span>`}
+        ${codigosDe(p).length ? `<button class="boton contorno" data-accion="descargar-codigo" data-id="${p.id}" data-ruta="${esc(codigosDe(p)[0].ruta)}">Descargar código</button>` : `<span class="boton contorno apagado">Descargar código</span>`}
+        ${botonSubirHTML(p, "boton contorno")}
       </div>
       <p class="t-pago"><span>Control de pago</span>${p.ficha?.forma_pago ? esc(p.ficha.forma_pago) : `<em>Sin definir</em>`}</p>
     </div>
@@ -693,11 +718,6 @@ function pintarPanelListas(p) {
 $("#panel").addEventListener("change", (e) => {
   const p = proyecto(abierto);
   const el = e.target;
-  if ("codigo" in el.dataset) {
-    const archivo = el.files?.[0];
-    el.value = ""; // así se puede volver a elegir el mismo archivo
-    return archivo && subirCodigo(p.id, archivo);
-  }
   if (el.dataset.subir) {
     const archivo = el.files?.[0];
     if (!archivo) return;
@@ -788,6 +808,9 @@ document.addEventListener("click", (e) => {
         return seguro(() => A.actualizar("proyectos", p.id, { enlaces: p.enlaces.filter((_, i) => i !== +acc.dataset.i) }));
       case "nuevo-acceso":
         return seguro(() => A.actualizar("proyectos", p.id, { accesos: [...(p.accesos || []), { servicio: "", usuario: "", donde: "" }] }));
+      case "subir-codigo":
+        selectorZip.dataset.id = acc.dataset.id;
+        return selectorZip.click();
       case "descargar-codigo":
         return descargarCodigo(acc.dataset.id, acc.dataset.ruta);
       case "quitar-codigo": {

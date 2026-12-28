@@ -285,7 +285,7 @@ li:hover > .t-borrar, li:hover .t-borrar, .t-borrar:focus-visible { opacity: 1; 
 .boton.solido:hover { background: var(--naranja); border-color: var(--naranja); }
 .boton.contorno { color: var(--tinta); }
 .boton.contorno:hover { border-color: var(--tinta); }
-.boton.ancho { grid-column: 1 / -1; width: 100%; }
+.t-botones .boton { width: 100%; line-height: 1.25; }
 .boton.apagado { opacity: .25; cursor: default; pointer-events: none; }
 
 /* Noelia: marca "Reto 21 días" (tinta, coral y lavanda; línea fina) */
@@ -460,7 +460,9 @@ button.mini { background: var(--grafito); color: var(--tinta); border-color: var
 .p-codigo li { display: flex; align-items: center; gap: .5rem; padding: .7rem 0; border-bottom: 1px solid var(--linea); font-size: .9rem; }
 .p-codigo li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .p-codigo li p { margin: .25rem 0 0; }
-.p-codigo label.mini { display: inline-block; }
+.p-codigo .mini.lleno { background: var(--tinta); color: var(--grafito); border-color: var(--tinta); }
+.p-codigo .mini.lleno:hover { background: var(--naranja); border-color: var(--naranja); }
+.p-codigo .mini.apagado { opacity: .4; cursor: default; }
 .p-codigo > p { margin: .7rem 0 0; }
 .p-codigo > p.vacio { margin: 0 0 .7rem; }
 

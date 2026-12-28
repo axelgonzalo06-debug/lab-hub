@@ -10,8 +10,8 @@ Panel interno de Innis (antes LAB) para Axel y Diego: proyectos, prioridades, ta
   editable con enlaces, tareas, comentarios, accesos (sin contraseñas) ficha técnica (entrega, hosting…) y una solapa **Pagos** (cobro acordado, control de pago y detalle).
   El control de pago se ve al pie de cada tarjeta.
 
-- **Código del sitio**: en el panel de cada proyecto se sube el `.zip` y en la tarjeta queda el botón *Descargar código*,
-  para que Axel o Diego lo editen con su Claude y suban la versión nueva (se guardan las últimas 3, hasta 50 MB cada una).
+- **Código del sitio**: en cada tarjeta (y en el panel) están *Subir código* (en `.zip`), *Descargar código* y, cuando ya hay uno,
+  *Reemplazar código*, para que Axel o Diego lo editen con su Claude y suban la versión nueva (se guardan las últimas 3, hasta 50 MB cada una).
   Antes de subir, el navegador saca del `.zip` los archivos de claves (`.env`, certificados) y el relleno
   (`node_modules`, `.git`…). No revisa el contenido: una clave escrita dentro del código no se detecta.
   Bajar el código no publica nada: para publicar hace falta el acceso al hosting o al repositorio del sitio.
