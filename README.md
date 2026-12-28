@@ -37,7 +37,7 @@ sin contraseña, y los datos quedan en ese navegador. Abrilo en dos pestañas pa
 
 ## Marca
 
-El logo y el nombre siguen el **Manual de marca Innis v1** (28/12/2026): grafito y blanco con el naranja `#F29045` solo
+El logo y el nombre siguen el **Manual de marca Innis v2** (28/12/2026): grafito y blanco con el naranja `#F29045` solo
 para el logo, el nivel, las etiquetas que esperan un OK y un botón por pantalla; Montserrat para títulos e IBM Plex Sans
 para texto; línea fina, sin esquinas redondeadas ni sombras. Los logos en vector están en `img/innis/` (vertical con
 eslogan, horizontal solo nombre y favicon), sacados del manual. No se reescribe el nombre: se usa el archivo.
