@@ -19,6 +19,27 @@ Usa la clave interna de Supabase (nunca está en el repo) y solo responde a quie
 | `hub_actualizar_proyecto` | Estado, prioridad, próximo paso, resumen, notas, cliente, web, admin, banner, logo |
 | `hub_crear_proyecto` | Alta de un proyecto nuevo (web, admin, banner, logo, responsables) |
 | `hub_eliminar_proyecto` | Baja de un proyecto, con sus comentarios e imágenes (solo si se lo pedís) |
+| `hub_codigo` | Última versión del código de un sitio y enlace para bajar el `.zip` |
+| `hub_codigo_leer` | Lista los archivos del código o muestra uno |
+| `hub_codigo_cambiar` | Cambia archivos de texto y guarda una versión nueva |
+| `hub_codigo_subir` y `hub_codigo_confirmar` | Suben el `.zip` completo como versión nueva |
+
+### Código de los sitios
+El conector le pide a Claude que, antes de tocar un sitio, compruebe cuál es la última versión y trabaje sobre esa,
+y que al terminar suba la nueva solo, con una nota de qué cambió. Al guardar tiene que decir de qué versión partió:
+si el otro subió una más nueva mientras tanto, **el conector no guarda** y le hace bajar esa primero.
+
+- Necesita `supabase/codigo.sql` corrido una vez.
+- Guardar en el hub **no publica** el sitio.
+- Los `.zip` viajan por enlaces de Supabase. Si el Claude que se usa no tiene salida a
+  `yauxtjqjlgsknaxeflln.supabase.co` (pasa en sesiones en la nube con la red restringida), lee y cambia los archivos
+  de texto con `hub_codigo_leer` y `hub_codigo_cambiar`; para imágenes o el `.zip` entero hay que permitir esa dirección.
+- El token del conector ahora también da acceso al código: cuidarlo igual que una contraseña.
+
+### Actualizar el conector
+Cuando cambia `index.ts` hay que publicarlo de nuevo a mano: Supabase › **Edge Functions › labhub-mcp › Code**, borrar todo,
+pegar la [versión nueva](https://raw.githubusercontent.com/axelgonzalo06-debug/lab-hub/main/supabase/functions/labhub-mcp/index.ts)
+y **Deploy**. "Verify JWT" tiene que seguir apagado. Las herramientas nuevas aparecen en los chats nuevos.
 
 Lo único que borra son proyectos, y solo si se lo pedís. No ve ni guarda contraseñas.
 
@@ -72,6 +93,8 @@ mantené el hub al día sin que te lo pida:
 - Cuando algo quede hecho, cerrá su tarea.
 - Al terminar un bloque de trabajo, dejá un comentario corto con lo hecho y los links (PR, deploy).
 - Si cambia la etapa o el próximo paso, actualizá el proyecto.
+- Antes de tocar el código de un sitio, comprobá con hub_codigo la última versión y trabajá sobre esa;
+  al terminar, subí la versión nueva.
 Nunca guardes contraseñas ni claves en el hub.
 ```
 

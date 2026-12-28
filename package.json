@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node pruebas/humo.mjs",
+    "test": "node pruebas/humo.mjs && node pruebas/conector.mjs",
+    "conector": "node scripts/copiar-codigo-al-conector.mjs",
     "semilla": "node scripts/generar-semilla.mjs"
   },
   "devDependencies": {
