@@ -491,6 +491,7 @@ function codigoHTML(p) {
         .map(
           (c, i) => `<li>
         <div><b>${i ? "Anterior" : "Última versión"}</b> · ${fechaDe(c.subido)} · ${esc(nombreDe(c.por))} · ${pesoDe(c.peso)}
+          ${c.nota ? `<p class="chico">${esc(c.nota)}</p>` : ""}
           ${c.claves?.length ? `<p class="suave chico">Va sin claves. Se sacó: ${esc(c.claves.join(", "))}</p>` : ""}</div>
         <button class="mini" data-accion="descargar-codigo" data-id="${p.id}" data-ruta="${esc(c.ruta)}">Descargar</button>
         <button class="mini" data-accion="quitar-codigo" data-ruta="${esc(c.ruta)}">Quitar</button></li>`
