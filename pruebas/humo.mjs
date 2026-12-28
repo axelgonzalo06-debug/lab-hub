@@ -183,20 +183,24 @@ ok(P.querySelector(".p-avance span").textContent.includes("1 de 1"), "el panel m
   w.HTMLAnchorElement.prototype.click = function () { bajado = this.download; };
   const radar = () => JSON.parse(w.localStorage.getItem("labhub.demo.v2")).proyectos.find((x) => x.id === "radar");
   const tarjeta = () => d.querySelector('#indice [data-abrir="radar"]');
-  ok(tarjeta().querySelector(".boton.ancho.apagado"), "sin código, el botón queda apagado");
+  ok(tarjeta().querySelector(".t-botones .apagado:nth-child(3)"), "sin código, el botón queda apagado");
   tarjeta().querySelector(".t-desc").click();
   await espera();
   const subir = async (nombre) => {
-    const input = P.querySelector("[data-codigo]");
+    tarjeta().querySelector('[data-accion="subir-codigo"]').click();
+    const input = d.querySelector("#selector-zip");
     Object.defineProperty(input, "files", { value: [new w.File([w.Uint8Array.from(datos)], nombre)], configurable: true });
     input.dispatchEvent(new w.Event("change", { bubbles: true }));
     await espera(150);
   };
+  const boton = () => tarjeta().querySelector('[data-accion="subir-codigo"]').textContent;
+  ok(boton() === "Subir código", "sin código, la tarjeta ofrece subirlo");
   await subir("sitio.rar");
   ok(!radar().ficha.codigos, "solo acepta .zip");
   const cobro = radar().ficha.cobro;
   await subir("sitio.zip");
   ok(radar().ficha.codigos?.length === 1 && radar().ficha.cobro === cobro, "sube el código sin tocar el resto de la ficha");
+  ok(boton() === "Reemplazar código", "con código, la tarjeta ofrece reemplazarlo");
   ok(P.querySelector(".p-codigo").textContent.includes("Se sacó: sitio/.env"), "el panel dice qué se sacó");
   tarjeta().querySelector('[data-accion="descargar-codigo"]').click();
   await espera();
