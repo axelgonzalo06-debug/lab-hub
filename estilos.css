@@ -342,6 +342,26 @@ li:hover > .t-borrar, li:hover .t-borrar, .t-borrar:focus-visible { opacity: 1; 
 .tema-goyen .t-prio button[aria-pressed="true"] { color: #FAFAF8; }
 .tema-goyen .boton.solido:hover { background: var(--naranja); border-color: var(--naranja); color: #FAFAF8; }
 
+/* MYD (Ecografías M&D): la estética del sitio nuevo (vino, rosa, Red Hat, botones redondos) */
+.tarjeta.tema-myd {
+  --hondo: #66000f; --grafito: #66000f; --naranja: #ffe4d6; --tinta: #ffffff; --suave: #f0c4b6; --gris-plano: #ffe9df; --gris-tinta: #f0c4b6;
+  --linea: rgb(255 228 214 / .2); --linea-fuerte: rgb(255 228 214 / .5);
+  border-radius: 24px; font-family: "Red Hat Text", system-ui, sans-serif;
+}
+.tema-myd .t-nombre { font: 800 1.6rem/1.05 "Red Hat Display", sans-serif; letter-spacing: -.03em; }
+.tema-myd .t-nombre em { font: 400 .85rem/1.3 "Red Hat Text", sans-serif; letter-spacing: 0; text-transform: none; }
+.tema-myd .t-prio span, .tema-myd .t-prio button, .tema-myd .etiqueta, .tema-myd .t-pago span, .tema-myd .t-avance span {
+  font-family: "Red Hat Text", sans-serif; font-weight: 600; letter-spacing: 0; text-transform: none; font-size: .8rem;
+}
+.tema-myd .t-prio button { border-radius: 50%; }
+.tema-myd .t-prio button[aria-pressed="true"] { color: #66000f; }
+.tema-myd .portada { border-bottom: 0; background-position: top left; }
+.tema-myd .portada .logo { border-radius: 50%; }
+.tema-myd .etiqueta, .tema-myd .progreso { border-radius: 99px; }
+.tema-myd .boton { border-radius: 99px; font: 600 .82rem/1.25 "Red Hat Text", sans-serif; letter-spacing: 0; text-transform: none; }
+.tema-myd .boton.solido { background: #ffe4d6; border-color: #ffe4d6; color: #66000f; }
+.tema-myd .boton.solido:hover { background: #ffffff; border-color: #ffffff; }
+
 /* Forma de pago, al pie de cada tarjeta */
 .t-pago {
   display: flex; justify-content: space-between; gap: 1rem; margin: 1rem 0 0; padding-top: .8rem;
